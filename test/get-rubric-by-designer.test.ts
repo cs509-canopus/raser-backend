@@ -1,6 +1,4 @@
-import {
-  listUserRubrics,
-} from "../lambda/rubrics/get-rubric-by-designer";
+import { listUserRubrics } from "../lambda/rubrics/get-rubric-by-designer";
 import { query } from "../lambda/db";
 
 jest.mock("../lambda/db", () => ({

@@ -67,10 +67,12 @@ describe("editRubric", () => {
       highQualityThreshold: 90,
     });
 
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.any(String),
-      ["11111111-1111-1111-1111-111111111111", "Updated Test Rubric", null, null],
-    );
+    expect(mockQuery).toHaveBeenCalledWith(expect.any(String), [
+      "11111111-1111-1111-1111-111111111111",
+      "Updated Test Rubric",
+      null,
+      null,
+    ]);
   });
 
   it("should successfully update only the low quality threshold", async () => {
@@ -92,10 +94,12 @@ describe("editRubric", () => {
       highQualityThreshold: 90,
     });
 
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.any(String),
-      ["11111111-1111-1111-1111-111111111111", null, 50, null],
-    );
+    expect(mockQuery).toHaveBeenCalledWith(expect.any(String), [
+      "11111111-1111-1111-1111-111111111111",
+      null,
+      50,
+      null,
+    ]);
   });
 
   it("should successfully update only the high quality threshold", async () => {
@@ -117,15 +121,19 @@ describe("editRubric", () => {
       highQualityThreshold: 90,
     });
 
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.any(String),
-      ["11111111-1111-1111-1111-111111111111", null, null, 95],
-    );
+    expect(mockQuery).toHaveBeenCalledWith(expect.any(String), [
+      "11111111-1111-1111-1111-111111111111",
+      null,
+      null,
+      95,
+    ]);
   });
 
   it("should return an error if no fields are provided", async () => {
     const result = await editRubric({
-      userID, id: "11111111-1111-1111-1111-111111111111" });
+      userID,
+      id: "11111111-1111-1111-1111-111111111111",
+    });
 
     expect(result).toEqual({
       error: "No fields provided to update",
@@ -252,9 +260,7 @@ describe("editRubric", () => {
   });
 
   it("should return an error if the database query fails", async () => {
-    mockQuery.mockRejectedValueOnce(
-      new Error("Database connection failed"),
-    );
+    mockQuery.mockRejectedValueOnce(new Error("Database connection failed"));
 
     const result = await editRubric({
       userID,

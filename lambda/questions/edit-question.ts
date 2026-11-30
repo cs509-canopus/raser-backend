@@ -132,10 +132,7 @@ export async function editRubricQuestion(
     }
 
     // Validate question
-    if (
-      typeof args.question !== "string" ||
-      args.question.trim() === ""
-    ) {
+    if (typeof args.question !== "string" || args.question.trim() === "") {
       return {
         error: "question must be a non-empty string",
       };
@@ -202,9 +199,7 @@ export async function editRubricQuestion(
       section: questionRow.section,
       index: questionRow.index,
       question: questionRow.question,
-      scoreExplanations: JSON.parse(
-        questionRow.score_explanations ?? "[]",
-      ),
+      scoreExplanations: JSON.parse(questionRow.score_explanations ?? "[]"),
     };
   } catch (err) {
     console.error("editRubricQuestion failed", err);

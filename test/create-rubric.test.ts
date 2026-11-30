@@ -6,14 +6,16 @@ import type { APIGatewayProxyEvent } from "aws-lambda";
 jest.mock("../lambda/db", () => ({
   query: jest.fn(),
   // run the transaction's queries through the same mock
-  withTransaction: jest.fn((fn) => fn({ query: jest.requireMock("../lambda/db").query })),
+  withTransaction: jest.fn((fn) =>
+    fn({ query: jest.requireMock("../lambda/db").query }),
+  ),
 }));
 jest.mock("../lambda/users");
 
 const mockQuery = jest.mocked(query);
 
 const rubricID = "11111111-1111-1111-1111-111111111111";
-const userID = "ffffffff-ffff-ffff-ffff-ffffffffffff"
+const userID = "ffffffff-ffff-ffff-ffff-ffffffffffff";
 
 const publicationDate = new Date("2025-01-15T12:00:00Z");
 
@@ -104,11 +106,7 @@ describe("createRubric", () => {
   });
 
   it("should return an error if a duplicate rubric exists", async () => {
-    const duplicateError = new DatabaseError(
-      "Duplicate rubric",
-      0,
-      "error",
-    );
+    const duplicateError = new DatabaseError("Duplicate rubric", 0, "error");
 
     duplicateError.code = "23505";
 
@@ -127,9 +125,7 @@ describe("createRubric", () => {
   });
 
   it("should return an error if the database query fails", async () => {
-    mockQuery.mockRejectedValueOnce(
-      new Error("Database connection failed"),
-    );
+    mockQuery.mockRejectedValueOnce(new Error("Database connection failed"));
 
     const result = await createRubric({
       title: "Test Rubric",
@@ -151,9 +147,7 @@ describe("createRubric handler", () => {
       rowCount: 1,
     } as never);
 
-    const result = await handler(
-      createEvent(JSON.stringify(validBody)),
-    );
+    const result = await handler(createEvent(JSON.stringify(validBody)));
 
     expect(result.statusCode).toBe(201);
 
@@ -264,8 +258,7 @@ describe("createRubric handler", () => {
 
     expect(result.statusCode).toBe(400);
     expect(JSON.parse(result.body)).toEqual({
-      error:
-        "highQualityThreshold and lowQualityThreshold must be numbers",
+      error: "highQualityThreshold and lowQualityThreshold must be numbers",
     });
   });
 
@@ -328,8 +321,7 @@ describe("createRubric handler", () => {
 
     expect(result.statusCode).toBe(400);
     expect(JSON.parse(result.body)).toEqual({
-      error:
-        "lowQualityThreshold must be less than highQualityThreshold",
+      error: "lowQualityThreshold must be less than highQualityThreshold",
     });
   });
 
@@ -346,8 +338,7 @@ describe("createRubric handler", () => {
 
     expect(result.statusCode).toBe(400);
     expect(JSON.parse(result.body)).toEqual({
-      error:
-        "lowQualityThreshold must be less than highQualityThreshold",
+      error: "lowQualityThreshold must be less than highQualityThreshold",
     });
   });
 
@@ -368,20 +359,17 @@ describe("createRubric handler", () => {
 
     expect(result.statusCode).toBe(201);
 
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.any(String),
-      ["Test Rubric", 90, 60],
-    );
+    expect(mockQuery).toHaveBeenCalledWith(expect.any(String), [
+      "Test Rubric",
+      90,
+      60,
+    ]);
   });
 
   it("should return 400 if rubric creation fails", async () => {
-    mockQuery.mockRejectedValueOnce(
-      new Error("Database connection failed"),
-    );
+    mockQuery.mockRejectedValueOnce(new Error("Database connection failed"));
 
-    const result = await handler(
-      createEvent(JSON.stringify(validBody)),
-    );
+    const result = await handler(createEvent(JSON.stringify(validBody)));
 
     expect(result.statusCode).toBe(400);
     expect(JSON.parse(result.body)).toEqual({
@@ -389,5 +377,3 @@ describe("createRubric handler", () => {
     });
   });
 });
-
-

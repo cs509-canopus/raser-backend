@@ -120,10 +120,9 @@ export async function getPaperViewInfo(
     | undefined;
   if (!row) return null;
 
-  const reviews = await query(
-    "SELECT id FROM reviews WHERE paper_id = $1",
-    [paperId],
-  );
+  const reviews = await query("SELECT id FROM reviews WHERE paper_id = $1", [
+    paperId,
+  ]);
   const reviewIds = reviews.rows.map((r) => (r as { id: string }).id);
 
   return {
