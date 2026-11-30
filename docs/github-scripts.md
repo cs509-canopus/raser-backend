@@ -42,3 +42,14 @@ The `deploy` job:
 - Runs `cdk deploy` on the stack corresponding to the branch (`staging` to staging, `main`
   to production)
 
+## Delete old branches
+
+The **Delete old branches** script (`delete-old-branches.yml`) deletes all development
+branches that have been inactive for over 2 weeks and have been merged or closed already.
+This script runs every day at 9am EST, and it can also be manually triggered from the
+GitHub "Actions" page. It has a single job `delete` which is a shell script that deletes
+inactive branches (satisfying the deletion criteria) using the `gh` CLI.
+
+This script also has a dry run mode, which can be triggered from the GitHub "Actions"
+page, which will branches to-be-deleted without actually deleting anything.
+
