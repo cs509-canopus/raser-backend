@@ -45,8 +45,8 @@ export const handler = async (
   }
 
   // Extract paramters
-  let text = validatedBody.text;
-  let quantity = validatedPath.quantity;
+  const text = validatedBody.text;
+  const quantity = validatedPath.quantity;
 
   // Compute result. If result contains error key, return 400
   const result = echo({ text, quantity });

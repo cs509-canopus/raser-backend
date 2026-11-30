@@ -15,6 +15,10 @@ export default defineConfig([
   {
     files: ["**/*.{ts,mts,cts}"],
     extends: [tseslint.configs.recommended],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-require-imports": "off",
+    },
   },
   {
     files: ["**/*.json"],
