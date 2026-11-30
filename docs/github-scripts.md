@@ -27,3 +27,18 @@ is discouraged from merging the branch. This script does not change any code, it
 checks it, so if there are errors, you need to fix them yourself and push to the branch
 again.
 
+## Deploy API
+
+The **Deploy API** script (`deploy-api.yml`) deploys the `ApiStack` for the `staging` or
+`production` environments whenever there is a new commit on `staging` or `main`. It can
+also be triggered manually from the GitHub "Actions" page. It has two jobs: `checks` and
+`deploy`.
+
+The `checks` job simply runs the *PR checks* script to make sure all the code meets
+standards before deploying.
+
+The `deploy` job:
+- Sets up AWS credentials (a necessary prerequisite)
+- Runs `cdk deploy` on the stack corresponding to the branch (`staging` to staging, `main`
+  to production)
+
