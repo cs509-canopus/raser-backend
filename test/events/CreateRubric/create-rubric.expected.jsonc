@@ -1,0 +1,9 @@
+{
+  "statusCode": 201,
+  "headers": {
+    "Access-Control-Allow-Origin": "*"
+  },
+  "multiValueHeaders": {},
+  "body": "{\"title\":\"Test Rubric\",\"questions\":[],\"highQualityThreshold\":40,\"lowQualityThreshold\":25,\"score\":0,\"publicationDate\":null,\"deprecationDate\":null}",
+  "isBase64Encoded": false
+}
