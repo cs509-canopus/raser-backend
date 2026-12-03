@@ -1,29 +1,33 @@
 -- RASER database schema
+-- Version: 2
+-- Created: 2026-12-03
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- users are managed by Cognito, we just store the id
+-- users are managed by Cognito, we store the id (Cognito sub) and optional profile info
 CREATE TABLE users (
-    id            UUID,
+    id            TEXT,
+    name          TEXT,
+    email         TEXT,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT users_pk PRIMARY KEY (id)
 );
 
 CREATE TABLE rubric_designers (
-    id   UUID,
+    id   TEXT,
     CONSTRAINT rubric_designers_pk PRIMARY KEY (id),
     CONSTRAINT rubric_designers_id_fk FOREIGN KEY (id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 CREATE TABLE journal_designers (
-    id   UUID,
+    id   TEXT,
     CONSTRAINT journal_designers_pk PRIMARY KEY (id),
     CONSTRAINT journal_designers_id_fk FOREIGN KEY (id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 CREATE TABLE journals (
     id            UUID DEFAULT gen_random_uuid(),
-    owner_id      UUID NOT NULL,
+    owner_id      TEXT NOT NULL,
     name          TEXT NOT NULL,
     description   TEXT,
     website_url   TEXT,
@@ -59,21 +63,43 @@ CREATE TABLE papers (
 );
 
 -- replaced_by_id points a deprecated rubric at the one that replaced it
+-- status is derived by the rubrics_set_status trigger, never set it directly
 CREATE TABLE rubrics (
     id                       UUID DEFAULT gen_random_uuid(),
-    designer_id              UUID NOT NULL,
+    designer_id              TEXT NOT NULL,
     title                    TEXT NOT NULL,
     high_score_threshold     INTEGER NOT NULL,
     low_score_threshold      INTEGER NOT NULL,
     publication_date         TIMESTAMPTZ,
+    deprecation_date         TIMESTAMPTZ,
+    status                   TEXT NOT NULL DEFAULT 'draft',
     is_favorite              BOOLEAN NOT NULL DEFAULT false,
     replaced_by_id           UUID,
     created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT rubrics_pk PRIMARY KEY (id),
     CONSTRAINT rubrics_designer_fk FOREIGN KEY (designer_id) REFERENCES rubric_designers (id) ON DELETE RESTRICT,
     CONSTRAINT rubrics_replaced_by_fk FOREIGN KEY (replaced_by_id) REFERENCES rubrics (id) ON DELETE SET NULL,
-    CONSTRAINT rubrics_threshold_check CHECK (low_score_threshold <= high_score_threshold)
+    CONSTRAINT rubrics_threshold_check CHECK (low_score_threshold <= high_score_threshold),
+    CONSTRAINT rubrics_status_check CHECK (status IN ('draft', 'published', 'deprecated')),
+    CONSTRAINT rubrics_deprecation_check CHECK (deprecation_date IS NULL OR publication_date IS NOT NULL)
 );
+
+-- Keeps rubrics.status in sync with the dates. Rubrics deprecated before deprecation_date
+-- existed only have replaced_by_id set, so either one counts as deprecated.
+CREATE FUNCTION set_rubric_status() RETURNS trigger AS $$
+BEGIN
+    NEW.status := CASE
+        WHEN NEW.deprecation_date IS NOT NULL OR NEW.replaced_by_id IS NOT NULL THEN 'deprecated'
+        WHEN NEW.publication_date IS NOT NULL THEN 'published'
+        ELSE 'draft'
+    END;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER rubrics_set_status
+    BEFORE INSERT OR UPDATE ON rubrics
+    FOR EACH ROW EXECUTE FUNCTION set_rubric_status();
 
 -- weak entity, keyed off its rubric + section + index
 CREATE TABLE rubric_questions (
