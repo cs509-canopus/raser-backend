@@ -15,5 +15,5 @@ DATABASES=(production staging asuyer msegui kchang kgarg)
 for db in "${DATABASES[@]}"; do
   echo "creating $db"
   psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d postgres -c "CREATE DATABASE $db;" || true
-  psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$db" -f "$(dirname "$0")/../db/schema.sql"
+  psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$db" -f "$(dirname "$0")/../db/schema/v2.sql"
 done

@@ -103,7 +103,7 @@ export async function deprecateRubric(
         `SELECT 
            id, 
            (publication_date IS NOT NULL) as is_published,
-           (replaced_by_id IS NOT NULL) as is_deprecated
+           (status = 'deprecated') as is_deprecated
          FROM rubrics
          WHERE id = $1::uuid
          AND designer_id = $2
@@ -147,18 +147,20 @@ export async function deprecateRubric(
         };
       }
 
-      // Deprecate the rubric by setting the replacement ID
-      await client.query(
-        `UPDATE rubrics SET 
-         replaced_by_id = $1::uuid
-         WHERE id = $2::uuid`,
+      // Deprecate the rubric by setting the replacement ID and deprecation date
+      const deprecateResult = await client.query<{ deprecation_date: Date }>(
+        `UPDATE rubrics SET
+         replaced_by_id = $1::uuid,
+         deprecation_date = now()
+         WHERE id = $2::uuid
+         RETURNING deprecation_date`,
         [args.replacementID, args.rubricID],
       );
 
       return {
         rubricID: args.rubricID,
         replacementID: args.replacementID,
-        deprecationDate: new Date(), // current date. TODO: replace with database entry
+        deprecationDate: deprecateResult.rows[0].deprecation_date,
       };
     });
   } catch (err) {
