@@ -42,6 +42,15 @@ The `deploy` job:
 - Runs `cdk deploy` on the stack corresponding to the branch (`staging` to staging, `main`
   to production)
 
+In order to support these scripts, the following changes were made outside the code (on 
+AWS and in the GitHub repository):
+- AWS: created an IAM role and inline policy that grants the GitHub runner permission 
+  to deploy to staging and production. See IAM > Roles > [GitHubActionRole](https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/roles/details/GitHubActionRole)
+- GitHub: 
+    - Created an environment variable `AWS_DEPLOY_ROLE_ARN` to store the IAM role ARN. See 
+      Repo Settings > Secrets and Variables > Actions > Variables. 
+    - Created staging and production environments. See Repo Settings > Environments.
+
 ## Delete old branches
 
 The **Delete old branches** script (`delete-old-branches.yml`) deletes all development
