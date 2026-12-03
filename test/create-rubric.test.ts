@@ -1,7 +1,7 @@
 import { createRubric, handler } from "../lambda/rubrics/create-rubric";
 import { query, withTransaction } from "../lambda/db";
 import { describeWithDatabase, IDS } from "./db/describe-with-database";
-import { buildEvent } from "./helpers/events";
+import { buildEvent, NON_UUID_USER_ID } from "./helpers/events";
 import { readFileSync } from "fs";
 import { join } from "path";
 
@@ -84,6 +84,7 @@ describeWithDatabase("createRubric", () => {
       score: 0,
       publicationDate: null,
       deprecationDate: null,
+      status: "draft",
     });
 
     // Make sure the rubric has no questions in the database
@@ -316,6 +317,17 @@ describeWithDatabase("createRubric handler", () => {
     const body = JSON.parse(result.body);
     expect(body.title).toBe("Test Rubric");
     expect((await getRubric(body.rubricID)).title).toBe("Test Rubric");
+  });
+
+  it("should create a rubric for a user whose ID is not a UUID", async () => {
+    const result = await handler(
+      buildEvent({ userID: NON_UUID_USER_ID, body: validBody }),
+    );
+
+    expect(result.statusCode).toBe(201);
+    const body = JSON.parse(result.body);
+    expect(body.designerID).toBe(NON_UUID_USER_ID);
+    expect((await getRubric(body.rubricID)).designer_id).toBe(NON_UUID_USER_ID);
   });
 
   it("should return 400 if rubric creation fails", async () => {
