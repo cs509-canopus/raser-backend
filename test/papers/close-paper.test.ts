@@ -67,7 +67,8 @@ describe("closePaperCore", () => {
     const query: QueryFn = async (sql) => {
       calls.push(sql);
       if (sql.includes("FROM reviews")) return { rows: [] };
-      if (sql.includes("UPDATE")) return { rows: [openPaperRow({ is_closed: true })] };
+      if (sql.includes("UPDATE"))
+        return { rows: [openPaperRow({ is_closed: true })] };
       return { rows: [openPaperRow()] };
     };
 

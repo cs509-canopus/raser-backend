@@ -2,12 +2,12 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { query as realQuery } from "../db";
 import { getUserID } from "../auth";
-import { closePaper, getPaperById, hasIncompleteReview } from "./shared/papers-repo";
 import {
-  errorResult,
-  type CoreResult,
-  type QueryFn,
-} from "./shared/types";
+  closePaper,
+  getPaperById,
+  hasIncompleteReview,
+} from "./shared/papers-repo";
+import { errorResult, type CoreResult, type QueryFn } from "./shared/types";
 import { buildResponse } from "../response-builder";
 
 export async function closePaperCore(

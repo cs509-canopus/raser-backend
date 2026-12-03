@@ -87,7 +87,7 @@ export interface CreateRubricError {
 
 interface RubricsSchema {
   id: string;
-  designer: string;
+  designer_id: string;
   title: string;
   high_score_threshold: number;
   low_score_threshold: number;
@@ -133,7 +133,7 @@ export async function createRubric(
 
     return {
       rubricID: rubricRow.id,
-      designerID: rubricRow.designer,
+      designerID: rubricRow.designer_id,
       title: rubricRow.title,
       questions: [],
       highQualityThreshold: rubricRow.high_score_threshold,

@@ -42,6 +42,7 @@ export default async function globalSetup(): Promise<void> {
       } catch (err) {
         throw new Error(
           `Failed to run ${path.relative(process.cwd(), file)}: ${(err as Error).message}`,
+          { cause: err },
         );
       }
     }

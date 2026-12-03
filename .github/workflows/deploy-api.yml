@@ -1,0 +1,67 @@
+# Deploys the ApiStack of a shared stage:
+#   push to staging -> staging/ApiStack
+#   push to main    -> production/ApiStack
+#
+# Pushes include merged PRs. It can also be started by hand from the Actions tab
+# ("Run workflow"), choosing staging or main as the branch.
+#
+# The checks from pr-checks.yml run again first, on the exact commit being deployed. The
+# deploy only starts if they all pass.
+name: Deploy API
+
+on:
+  push:
+    branches: [staging, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  checks:
+    name: Checks
+    # Manual runs on any other branch are skipped instead of deployed.
+    if: ${{ github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/pr-checks.yml
+
+  deploy:
+    name: Deploy ApiStack
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The stage this run deploys, derived from the branch.
+      STAGE: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    # Never cancel a deploy halfway. A newer push to the same branch waits its turn.
+    concurrency:
+      group: deploy-api-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # lets the job request the OIDC token used to sign in to AWS
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: raser-deploy-${{ github.run_id }}
+
+      - name: Deploy ${{ env.STAGE }}/ApiStack
+        run: npx cdk deploy "${STAGE}/ApiStack" --require-approval never

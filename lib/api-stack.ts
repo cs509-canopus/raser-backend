@@ -360,12 +360,19 @@ export class ApiStack extends cdk.Stack {
 
     const deprecateRubricFunction = this.createLambda({
       id: "DeprecateRubric",
-      entry: path.join(__dirname, "..", "lambda", "rubrics", "deprecate-rubric.ts"),
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "rubrics",
+        "deprecate-rubric.ts",
+      ),
       dbAccess: true,
     });
 
     // POST /rubrics/{rubricID}/deprecate
-    const rubricsRubricIDDeprecate = rubricsRubricIDResource.addResource("deprecate")
+    const rubricsRubricIDDeprecate =
+      rubricsRubricIDResource.addResource("deprecate");
     rubricsRubricIDDeprecate.addMethod(
       "POST",
       new apigateway.LambdaIntegration(deprecateRubricFunction),
@@ -373,12 +380,19 @@ export class ApiStack extends cdk.Stack {
 
     const duplicateRubricFunction = this.createLambda({
       id: "DuplicateRubric",
-      entry: path.join(__dirname, "..", "lambda", "rubrics", "duplicate-rubric.ts"),
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "rubrics",
+        "duplicate-rubric.ts",
+      ),
       dbAccess: true,
     });
 
     // POST /rubrics/{rubricID}/duplicate
-    const rubricsRubricIDDuplicate = rubricsRubricIDResource.addResource("duplicate")
+    const rubricsRubricIDDuplicate =
+      rubricsRubricIDResource.addResource("duplicate");
     rubricsRubricIDDuplicate.addMethod(
       "POST",
       new apigateway.LambdaIntegration(duplicateRubricFunction),
@@ -430,10 +444,9 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    const rubricQuestionResource =
-      rubricsQuestionsResource
-        .addResource("{section}")
-        .addResource("{index}");
+    const rubricQuestionResource = rubricsQuestionsResource
+      .addResource("{section}")
+      .addResource("{index}");
 
     // DELETE /rubrics/{rubricID}/questions
 
@@ -448,8 +461,6 @@ export class ApiStack extends cdk.Stack {
       "PATCH",
       new apigateway.LambdaIntegration(editQuestionFunction),
     );
-
-  
   }
 
   private createLambda({

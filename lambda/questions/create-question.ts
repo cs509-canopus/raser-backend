@@ -54,17 +54,13 @@ export const handler = async (
   // Make sure question is a non-empty string
   if (
     error === "" &&
-    (typeof bodyArgs.question !== "string" ||
-      bodyArgs.question.trim() === "")
+    (typeof bodyArgs.question !== "string" || bodyArgs.question.trim() === "")
   ) {
     error = "question must be a non-empty string";
   }
 
   // Make sure scoreExplanations is valid
-  if (
-    error === "" &&
-    !Array.isArray(bodyArgs.scoreExplanations)
-  ) {
+  if (error === "" && !Array.isArray(bodyArgs.scoreExplanations)) {
     error = "scoreExplanations must be an array";
   }
 
@@ -194,9 +190,7 @@ export async function createRubricQuestion(
       section: questionRow.section,
       index: questionRow.index,
       question: questionRow.question,
-      scoreExplanations: JSON.parse(
-        questionRow.score_explanations ?? "[]",
-      ),
+      scoreExplanations: JSON.parse(questionRow.score_explanations ?? "[]"),
     };
   } catch (err) {
     if (err instanceof DatabaseError && err.code === "23505") {

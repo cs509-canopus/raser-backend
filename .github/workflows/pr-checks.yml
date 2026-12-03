@@ -1,0 +1,113 @@
+# Pre-merge checks for the backend.
+#
+# Runs on every pull request into staging or main, and on every pull request in a
+# stack that ends at staging or main (e.g. feat-b -> feat-a -> main). It runs when the
+# PR is opened, when new commits are pushed to it, when it is reopened, and when its
+# base branch is changed. Each job reports a status check on the PR.
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+# The checks only need to read the code; reading pull requests lets the stack job
+# follow the chain of base branches.
+permissions:
+  contents: read
+  pull-requests: read
+
+# If new commits are pushed while a run is still going, cancel the outdated run.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Find stack base
+    # "edited" also fires for title/description changes; only re-run if the base changed.
+    if: ${{ github.event.action != 'edited' || github.event.changes.base }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      in-stack: ${{ steps.walk.outputs.in-stack }}
+    steps:
+      - name: Follow base branches down to staging or main
+        id: walk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          base="$BASE"
+          chain="$base"
+          # Each step looks for an open PR whose head is the current base branch and
+          # moves to that PR's base. The depth cap guards against cycles.
+          for _ in $(seq 1 20); do
+            if [[ "$base" == "main" || "$base" == "staging" ]]; then
+              echo "Stack: $chain"
+              echo "in-stack=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            base=$(gh pr list --head "$base" --state open --json baseRefName --jq '.[0].baseRefName // empty')
+            if [[ -z "$base" ]]; then
+              break
+            fi
+            chain="$chain -> $base"
+          done
+          echo "Not part of a stack based on staging or main: $chain"
+          echo "in-stack=false" >> "$GITHUB_OUTPUT"
+
+  static:
+    name: Typecheck, lint, & format
+    needs: stack
+    if: ${{ needs.stack.outputs.in-stack == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22 # matches nodejs_22 in flake.nix
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run build
+
+      - name: Lint
+        # Run even if the type check failed, so all problems are reported at once.
+        if: ${{ !cancelled() }}
+        run: npm run lint:check
+
+      - name: Check formatting
+        # Run even if the type check or lint failed, so all problems are reported at once.
+        if: ${{ !cancelled() }}
+        run: npm run format:check
+
+  test:
+    name: Tests
+    needs: stack
+    if: ${{ needs.stack.outputs.in-stack == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        # --ci makes Jest fail on missing snapshots instead of writing new ones.
+        run: npm run test -- --ci

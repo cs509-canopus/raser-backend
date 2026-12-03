@@ -12,15 +12,15 @@ const env = {
 };
 
 // Stacks shared across all stages
-const databaseStack = new DatabaseStack(app, "DatabaseStack", { env });
-const networkStack = new NetworkStack(app, "NetworkStack", {});
+new DatabaseStack(app, "DatabaseStack", { env });
+new NetworkStack(app, "NetworkStack", {});
 
 // Top-level shared environments
-const productionStage = new RaserStage(app, "production", {});
-const stagingStage = new RaserStage(app, "staging", {});
+new RaserStage(app, "production", {});
+new RaserStage(app, "staging", {});
 
 // Developer stages
-const asuyerStage = new RaserStage(app, "asuyer", {});
-const mseugiStage = new RaserStage(app, "msegui", {});
-const kchangStage = new RaserStage(app, "kchang", {});
-const kgargStage = new RaserStage(app, "kgarg", {});
+new RaserStage(app, "asuyer", {});
+new RaserStage(app, "msegui", {});
+new RaserStage(app, "kchang", {});
+new RaserStage(app, "kgarg", {});

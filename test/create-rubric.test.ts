@@ -1,393 +1,324 @@
 import { createRubric, handler } from "../lambda/rubrics/create-rubric";
 import { query } from "../lambda/db";
-import { DatabaseError } from "pg";
-import type { APIGatewayProxyEvent } from "aws-lambda";
+import { describeWithDatabase, IDS } from "./db/describe-with-database";
+import { buildEvent } from "./helpers/events";
+import { readFileSync } from "fs";
+import { join } from "path";
 
-jest.mock("../lambda/db", () => ({
-  query: jest.fn(),
-  // run the transaction's queries through the same mock
-  withTransaction: jest.fn((fn) => fn({ query: jest.requireMock("../lambda/db").query })),
-}));
-jest.mock("../lambda/users");
-
-const mockQuery = jest.mocked(query);
-
-const rubricID = "11111111-1111-1111-1111-111111111111";
-const userID = "ffffffff-ffff-ffff-ffff-ffffffffffff"
-
-const publicationDate = new Date("2025-01-15T12:00:00Z");
-
-const mockRubric = {
-  id: rubricID,
-  title: "Test Rubric",
-  high_quality_threshold: 90,
-  low_quality_threshold: 60,
-  publication_date: publicationDate,
-};
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const validBody = {
   name: "Test Rubric",
-  highQualityThreshold: 90,
-  lowQualityThreshold: 60,
+  highQualityThreshold: 40,
+  lowQualityThreshold: 25,
 };
 
-const createEvent = (body: string | null) =>
-  ({
-    body,
-  }) as APIGatewayProxyEvent;
+/**
+ * Returns the number of rubrics in the database
+ */
+async function countRubrics(): Promise<number> {
+  const { rows } = await query("SELECT COUNT(*)::int AS count FROM rubrics");
+  return rows[0].count;
+}
 
-beforeEach(() => {
-  jest.clearAllMocks();
-});
+/**
+ * Returns the rubric row with ID `rubricID`
+ */
+async function getRubric(rubricID: string) {
+  const { rows } = await query(
+    `SELECT designer_id, title, high_score_threshold, low_score_threshold,
+            publication_date, replaced_by_id
+     FROM rubrics
+     WHERE id = $1::uuid`,
+    [rubricID],
+  );
+  expect(rows).toHaveLength(1);
+  return rows[0];
+}
 
-describe("createRubric", () => {
+/**
+ * Calls the handler with `body` as designer1 and expects a 400 input error on `field`.
+ * Also makes sure no rubric was created.
+ */
+async function expectInputError(body: object, field: string) {
+  const rubricCount = await countRubrics();
+
+  const result = await handler(buildEvent({ userID: IDS.designer1, body }));
+
+  expect(result.statusCode).toBe(400);
+  expect(JSON.parse(result.body)).toMatchObject({
+    error: "Input error",
+    bodyErrors: expect.arrayContaining([expect.objectContaining({ field })]),
+  });
+
+  // Make sure no rubric was created
+  expect(await countRubrics()).toBe(rubricCount);
+  return JSON.parse(result.body);
+}
+
+describeWithDatabase("createRubric", () => {
   it("should successfully create a rubric", async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [mockRubric],
-      rowCount: 1,
-    } as never);
-
     const result = await createRubric({
       title: "Test Rubric",
-      designer: userID,
-      highQualityThreshold: 90,
-      lowQualityThreshold: 60,
+      designer: IDS.designer1,
+      highQualityThreshold: 40,
+      lowQualityThreshold: 25,
     });
+    if ("error" in result) throw new Error(result.error);
 
-    expect(result).toEqual({
-      rubricID,
+    // Check return value
+    expect(result.rubricID).toMatch(UUID_REGEX);
+    expect(result).toMatchObject({
       title: "Test Rubric",
       questions: [],
-      highQualityThreshold: 90,
-      lowQualityThreshold: 60,
+      highQualityThreshold: 40,
+      lowQualityThreshold: 25,
       score: 0,
-      publicationDate: publicationDate.toISOString(),
+      publicationDate: null,
       deprecationDate: null,
     });
+
+    // Make sure the rubric has no questions in the database
+    const { rows } = await query(
+      "SELECT * FROM rubric_questions WHERE rubric_id = $1::uuid",
+      [result.rubricID],
+    );
+    expect(rows).toHaveLength(0);
   });
 
   it("should pass the correct values to the database", async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [mockRubric],
-      rowCount: 1,
-    } as never);
+    const rubricCount = await countRubrics();
 
-    await createRubric({
+    const result = await createRubric({
       title: "Test Rubric",
-      designer: userID,
-      highQualityThreshold: 90,
-      lowQualityThreshold: 60,
+      designer: IDS.designer1,
+      highQualityThreshold: 40,
+      lowQualityThreshold: 25,
     });
+    if ("error" in result) throw new Error(result.error);
 
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining("INSERT INTO rubrics"),
-      ["Test Rubric", 90, 60],
-    );
+    // Make sure exactly one rubric was inserted with the given values
+    expect(await countRubrics()).toBe(rubricCount + 1);
+    expect(await getRubric(result.rubricID)).toEqual({
+      designer_id: IDS.designer1,
+      title: "Test Rubric",
+      high_score_threshold: 40,
+      low_score_threshold: 25,
+      publication_date: null,
+      replaced_by_id: null,
+    });
   });
 
   it("should return an error if the rubric was not created", async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [],
-      rowCount: 0,
-    } as never);
+    const rubricCount = await countRubrics();
 
+    // low > high violates the rubrics_threshold_check constraint
     const result = await createRubric({
       title: "Test Rubric",
-      designer: userID,
-      highQualityThreshold: 90,
-      lowQualityThreshold: 60,
+      designer: IDS.designer1,
+      highQualityThreshold: 25,
+      lowQualityThreshold: 40,
     });
 
-    expect(result).toEqual({
-      error: "Could not create rubric",
-    });
-  });
-
-  it("should return an error if a duplicate rubric exists", async () => {
-    const duplicateError = new DatabaseError(
-      "Duplicate rubric",
-      0,
-      "error",
+    expect(result).toHaveProperty("error");
+    expect((result as { error: string }).error).toMatch(
+      /^Failed to create rubric/,
     );
 
-    duplicateError.code = "23505";
+    // Make sure no rubric was created
+    expect(await countRubrics()).toBe(rubricCount);
+  });
 
-    mockQuery.mockRejectedValueOnce(duplicateError);
+  it("should allow two rubrics with the same name", async () => {
+    // rubric1's title, owned by designer1
+    const { title } = await getRubric(IDS.rubric1);
 
     const result = await createRubric({
-      title: "Test Rubric",
-      designer: userID,
-      highQualityThreshold: 90,
-      lowQualityThreshold: 60,
+      title,
+      designer: IDS.designer1,
+      highQualityThreshold: 40,
+      lowQualityThreshold: 25,
     });
+    if ("error" in result) throw new Error(result.error);
 
-    expect(result).toEqual({
-      error: "Rubric with name Test Rubric already exists",
-    });
+    // Make sure a separate rubric was created with the same title
+    expect(result.rubricID).not.toBe(IDS.rubric1);
+    expect((await getRubric(result.rubricID)).title).toBe(title);
   });
 
   it("should return an error if the database query fails", async () => {
-    mockQuery.mockRejectedValueOnce(
-      new Error("Database connection failed"),
-    );
+    const rubricCount = await countRubrics();
 
+    // An invalid UUID makes the query fail
     const result = await createRubric({
       title: "Test Rubric",
-      designer: userID,
-      highQualityThreshold: 90,
-      lowQualityThreshold: 60,
+      designer: "not-a-uuid",
+      highQualityThreshold: 40,
+      lowQualityThreshold: 25,
     });
 
-    expect(result).toEqual({
-      error: "Failed to create rubric",
-    });
+    expect(result).toHaveProperty("error");
+    expect((result as { error: string }).error).toMatch(
+      /^Failed to create rubric/,
+    );
+
+    // Make sure no rubric was created
+    expect(await countRubrics()).toBe(rubricCount);
   });
 });
 
-describe("createRubric handler", () => {
+describeWithDatabase("createRubric handler", () => {
   it("should return 201 when a rubric is successfully created", async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [mockRubric],
-      rowCount: 1,
-    } as never);
-
-    const result = await handler(
-      createEvent(JSON.stringify(validBody)),
+    // Parse event JSON
+    const event = JSON.parse(
+      readFileSync(
+        join(__dirname, "events", "CreateRubric", "create-rubric.event.jsonc"),
+        "utf-8",
+      ),
     );
 
-    expect(result.statusCode).toBe(201);
+    // Parse response JSON
+    const expected = JSON.parse(
+      readFileSync(
+        join(
+          __dirname,
+          "events",
+          "CreateRubric",
+          "create-rubric.expected.jsonc",
+        ),
+        "utf-8",
+      ),
+    );
 
-    expect(JSON.parse(result.body)).toEqual({
-      rubricID,
-      designer: "ffffffff-ffff-ffff-ffff-ffffffffffff",
-      title: "Test Rubric",
-      questions: [],
-      highQualityThreshold: 90,
-      lowQualityThreshold: 60,
-      score: 0,
-      publicationDate: publicationDate.toISOString(),
-      deprecationDate: null,
+    // Validate response status and body
+    // (the new rubricID is generated, so it is checked separately)
+    const result = await handler(event);
+    expect(result.statusCode).toBe(expected.statusCode);
+    const body = JSON.parse(result.body);
+    expect(body).toMatchObject(JSON.parse(expected.body));
+    expect(body.rubricID).toMatch(UUID_REGEX);
+
+    // Make sure the rubric was actually created, owned by the logged-in user
+    const eventBody = JSON.parse(event.body);
+    expect(await getRubric(body.rubricID)).toMatchObject({
+      designer_id: event.requestContext.authorizer.claims.sub,
+      title: eventBody.name,
+      high_score_threshold: eventBody.highQualityThreshold,
+      low_score_threshold: eventBody.lowQualityThreshold,
     });
   });
 
   it("should return 400 if the name is missing", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          highQualityThreshold: 90,
-          lowQualityThreshold: 60,
-        }),
-      ),
+    await expectInputError(
+      { highQualityThreshold: 40, lowQualityThreshold: 25 },
+      "name",
     );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "Missing body parameter: name",
-    });
-
-    expect(mockQuery).not.toHaveBeenCalled();
   });
 
   it("should return 400 if the high quality threshold is missing", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          name: "Test Rubric",
-          lowQualityThreshold: 60,
-        }),
-      ),
+    await expectInputError(
+      { name: "Test Rubric", lowQualityThreshold: 25 },
+      "highQualityThreshold",
     );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "Missing body parameter: highQualityThreshold",
-    });
   });
 
   it("should return 400 if the low quality threshold is missing", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          name: "Test Rubric",
-          highQualityThreshold: 90,
-        }),
-      ),
+    await expectInputError(
+      { name: "Test Rubric", highQualityThreshold: 40 },
+      "lowQualityThreshold",
     );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "Missing body parameter: lowQualityThreshold",
-    });
   });
 
   it("should return 400 if the name is empty", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          name: "   ",
-        }),
-      ),
-    );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "name must be a non-empty string",
-    });
+    await expectInputError({ ...validBody, name: "   " }, "name");
   });
 
   it("should return 400 if the name is not a string", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          name: 123,
-        }),
-      ),
-    );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "name must be a non-empty string",
-    });
+    await expectInputError({ ...validBody, name: 123 }, "name");
   });
 
   it("should return 400 if thresholds are not numbers", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          highQualityThreshold: "90",
-        }),
-      ),
+    await expectInputError(
+      { ...validBody, highQualityThreshold: "40" },
+      "highQualityThreshold",
     );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error:
-        "highQualityThreshold and lowQualityThreshold must be numbers",
-    });
   });
 
   it("should return 400 if thresholds are not finite numbers", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          highQualityThreshold: null,
-        }),
-      ),
-    );
-
     // null fails the number type check
-    expect(result.statusCode).toBe(400);
+    await expectInputError(
+      { ...validBody, highQualityThreshold: null },
+      "highQualityThreshold",
+    );
   });
 
   it("should return 400 if thresholds are below 0", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          lowQualityThreshold: -1,
-        }),
-      ),
+    await expectInputError(
+      { ...validBody, lowQualityThreshold: -1 },
+      "lowQualityThreshold",
     );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "Thresholds must be between 0 and 100",
-    });
   });
 
-  it("should return 400 if thresholds are above 100", async () => {
+  it("should allow thresholds above 100", async () => {
     const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          highQualityThreshold: 101,
-        }),
-      ),
+      buildEvent({
+        userID: IDS.designer1,
+        body: { ...validBody, highQualityThreshold: 101 },
+      }),
     );
 
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "Thresholds must be between 0 and 100",
-    });
+    expect(result.statusCode).toBe(201);
+    const body = JSON.parse(result.body);
+    expect((await getRubric(body.rubricID)).high_score_threshold).toBe(101);
   });
 
   it("should return 400 if the low threshold equals the high threshold", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          lowQualityThreshold: 90,
-          highQualityThreshold: 90,
-        }),
-      ),
+    const body = await expectInputError(
+      { ...validBody, lowQualityThreshold: 40, highQualityThreshold: 40 },
+      "highQualityThreshold",
     );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error:
-        "lowQualityThreshold must be less than highQualityThreshold",
+    expect(body.bodyErrors).toContainEqual({
+      field: "highQualityThreshold",
+      message: "highQualityThreshold must be greater than lowQualityThreshold",
     });
   });
 
   it("should return 400 if the low threshold is greater than the high threshold", async () => {
-    const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          lowQualityThreshold: 95,
-          highQualityThreshold: 90,
-        }),
-      ),
+    const body = await expectInputError(
+      { ...validBody, lowQualityThreshold: 45, highQualityThreshold: 40 },
+      "highQualityThreshold",
     );
-
-    expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error:
-        "lowQualityThreshold must be less than highQualityThreshold",
+    expect(body.bodyErrors).toContainEqual({
+      field: "highQualityThreshold",
+      message: "highQualityThreshold must be greater than lowQualityThreshold",
     });
   });
 
   it("should trim whitespace from the rubric name", async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [mockRubric],
-      rowCount: 1,
-    } as never);
-
     const result = await handler(
-      createEvent(
-        JSON.stringify({
-          ...validBody,
-          name: "  Test Rubric  ",
-        }),
-      ),
+      buildEvent({
+        userID: IDS.designer1,
+        body: { ...validBody, name: "  Test Rubric  " },
+      }),
     );
 
     expect(result.statusCode).toBe(201);
-
-    expect(mockQuery).toHaveBeenCalledWith(
-      expect.any(String),
-      ["Test Rubric", 90, 60],
-    );
+    const body = JSON.parse(result.body);
+    expect(body.title).toBe("Test Rubric");
+    expect((await getRubric(body.rubricID)).title).toBe("Test Rubric");
   });
 
   it("should return 400 if rubric creation fails", async () => {
-    mockQuery.mockRejectedValueOnce(
-      new Error("Database connection failed"),
-    );
+    const rubricCount = await countRubrics();
 
+    // An invalid user ID makes the insert fail
     const result = await handler(
-      createEvent(JSON.stringify(validBody)),
+      buildEvent({ userID: "not-a-uuid", body: validBody }),
     );
 
     expect(result.statusCode).toBe(400);
-    expect(JSON.parse(result.body)).toEqual({
-      error: "Failed to create rubric",
-    });
+    expect(JSON.parse(result.body).error).toMatch(/^Failed to create rubric/);
+    expect(await countRubrics()).toBe(rubricCount);
   });
 });
-
-

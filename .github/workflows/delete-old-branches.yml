@@ -1,0 +1,109 @@
+# Deletes stale development branches.
+#
+# Runs every day at 9am Eastern, or manually from the Actions tab (with an optional
+# dry run that only lists what would be deleted).
+#
+# A branch is deleted only if ALL of these are true:
+#   - it is not main, staging, the default branch, or a protected branch
+#   - it has at least one pull request, and every pull request from it is merged or closed
+#   - no open pull request uses it as a base (deleting it would close stacked PRs)
+#   - its last commit AND its most recent PR merge/close are both more than 14 days old
+name: Delete old branches
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+      timezone: America/New_York
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Only list branches that would be deleted"
+        type: boolean
+        default: true
+
+# Deleting branches needs write access to the repository's refs.
+permissions:
+  contents: write
+  pull-requests: read
+
+# Never run two cleanups at once.
+concurrency:
+  group: delete-old-branches
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    name: Delete merged or closed branches older than 14 days
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete stale branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          # Scheduled runs have no inputs, so they always delete for real.
+          DRY_RUN: ${{ inputs.dry-run || false }}
+          MAX_AGE_DAYS: 14
+        run: |
+          set -euo pipefail
+
+          cutoff=$(date -u -d "-${MAX_AGE_DAYS} days" +%s)
+          deleted=0
+
+          while IFS=$'\t' read -r branch protected sha; do
+            # Hard guard: these are never deleted, no matter what.
+            if [[ "$branch" == "main" || "$branch" == "staging" || "$branch" == "$DEFAULT_BRANCH" ]]; then
+              echo "KEEP   $branch (permanent branch)"
+              continue
+            fi
+            if [[ "$protected" == "true" ]]; then
+              echo "KEEP   $branch (protected)"
+              continue
+            fi
+
+            # Pull requests from this branch.
+            prs=$(gh pr list --head "$branch" --state all --limit 100 --json state,closedAt)
+            if [[ $(jq 'length' <<<"$prs") -eq 0 ]]; then
+              echo "KEEP   $branch (no pull request)"
+              continue
+            fi
+            if [[ $(jq '[.[] | select(.state == "OPEN")] | length' <<<"$prs") -gt 0 ]]; then
+              echo "KEEP   $branch (has an open pull request)"
+              continue
+            fi
+
+            # Open pull requests stacked on top of this branch.
+            if [[ $(gh pr list --base "$branch" --state open --json number --jq 'length') -gt 0 ]]; then
+              echo "KEEP   $branch (base of an open pull request)"
+              continue
+            fi
+
+            # Age: the newer of the last commit and the most recent PR merge/close.
+            commit_date=$(gh api "repos/$GH_REPO/commits/$sha" --jq '.commit.committer.date')
+            closed_date=$(jq -r '[.[].closedAt | select(. != null)] | max // empty' <<<"$prs")
+            newest=$(date -u -d "$commit_date" +%s)
+            if [[ -n "$closed_date" ]]; then
+              closed=$(date -u -d "$closed_date" +%s)
+              (( closed > newest )) && newest=$closed
+            fi
+            if (( newest > cutoff )); then
+              echo "KEEP   $branch (active within the last $MAX_AGE_DAYS days)"
+              continue
+            fi
+
+            if [[ "$DRY_RUN" == "true" ]]; then
+              echo "WOULD DELETE $branch"
+            else
+              gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch" --silent
+              echo "DELETE $branch"
+            fi
+            deleted=$((deleted + 1))
+          done < <(gh api --paginate "repos/$GH_REPO/branches?per_page=100" \
+                     --jq '.[] | [.name, (.protected | tostring), .commit.sha] | @tsv')
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "Dry run: $deleted branch(es) would be deleted."
+          else
+            echo "Deleted $deleted branch(es)."
+          fi

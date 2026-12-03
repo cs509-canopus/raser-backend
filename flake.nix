@@ -46,6 +46,10 @@
               # Local postgres instance
               postgresql
               openssl
+
+              # GitHub action runner
+              act
+              actionlint
             ]
             ++ pgScripts;
 

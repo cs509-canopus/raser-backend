@@ -9,9 +9,9 @@ describeWithDatabase("createJournal", () => {
     if ("error" in result) throw new Error(result.error);
 
     // Make sure return object is correct
-    expect(result).toMatchObject({ 
+    expect(result).toMatchObject({
       ownerID: IDS.userf,
-      name: "test1", 
+      name: "test1",
       description: null,
       websiteUrl: null,
       coverImageUrl: null,
