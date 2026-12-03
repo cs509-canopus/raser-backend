@@ -4,6 +4,7 @@ import { getUserID } from "../auth";
 import { buildResponse } from "../response-builder";
 import { validate } from "../validation";
 import * as z from "zod";
+import type { RubricStatus } from "./shared/types";
 
 const pathSchema = z.object({
   rubricID: z.uuid(),
@@ -63,6 +64,8 @@ export interface GetRubricResult {
   highQualityThreshold: number;
   lowQualityThreshold: number;
   publicationDate: Date | null;
+  deprecationDate: Date | null;
+  status: RubricStatus;
   isFavorite: boolean;
   replacedByID: string | null;
   createdAt: Date;
@@ -79,6 +82,8 @@ interface RubricsSchema {
   high_score_threshold: number;
   low_score_threshold: number;
   publication_date: Date | null;
+  deprecation_date: Date | null;
+  status: RubricStatus;
   is_favorite: boolean;
   replaced_by_id: string | null;
   created_at: Date;
@@ -104,6 +109,8 @@ export async function getRubric(
          high_score_threshold,
          low_score_threshold,
          publication_date,
+         deprecation_date,
+         status,
          is_favorite,
          replaced_by_id,
          created_at
@@ -149,6 +156,8 @@ export async function getRubric(
       highQualityThreshold: rubricRow.high_score_threshold,
       lowQualityThreshold: rubricRow.low_score_threshold,
       publicationDate: rubricRow.publication_date,
+      deprecationDate: rubricRow.deprecation_date,
+      status: rubricRow.status,
       isFavorite: rubricRow.is_favorite,
       replacedByID: rubricRow.replaced_by_id,
       createdAt: rubricRow.created_at,
