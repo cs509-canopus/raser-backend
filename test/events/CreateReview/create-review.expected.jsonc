@@ -1,0 +1,9 @@
+{
+  "statusCode": 201,
+  "headers": {
+    "Access-Control-Allow-Origin": "*"
+  },
+  "multiValueHeaders": {},
+  "body": "{}",
+  "isBase64Encoded": false
+}
