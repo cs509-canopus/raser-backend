@@ -66,7 +66,7 @@ export const handler = async (
 
   // Return response object
   const { statusCode, ...body } = result;
-  return buildResponse(result.statusCode, body);
+  return buildResponse(statusCode, body);
 };
 
 export interface CreateReviewArgs {
