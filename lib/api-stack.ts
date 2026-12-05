@@ -260,6 +260,26 @@ export class ApiStack extends cdk.Stack {
       new apigateway.LambdaIntegration(closePaperFunction),
     );
 
+    const createReviewFunction = this.createLambda({
+      id: "CreateReview",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "create-review.ts",
+      ),
+      dbAccess: true,
+    });
+
+    // /papers/{paperID}/reviews
+    const papersPaperIDReviewsResource =
+      papersPaperIDResource.addResource("reviews");
+    papersPaperIDReviewsResource.addMethod(
+      "POST",
+      new apigateway.LambdaIntegration(createReviewFunction),
+    );
+
     // RUBRIC ENDPOINTS
     const rubricsResource = api.root.addResource("rubrics");
 
