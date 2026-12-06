@@ -65,7 +65,7 @@ interface ReviewStartedSchema {
 
 /**
  * Deletes a review that has not been started, unassigning its reviewer, along with any
- * answers linked to it. 
+ * answers linked to it.
  * @prop userID - ID of the logged-in user, who must own the journal the review's paper is in
  * @prop reviewID - ID of the review to delete
  * @returns deleted review ID, or error if deletion fails
