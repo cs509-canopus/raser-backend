@@ -481,6 +481,22 @@ export class ApiStack extends cdk.Stack {
       "PATCH",
       new apigateway.LambdaIntegration(editQuestionFunction),
     );
+
+    // /reviews/{reviewID}
+    const reviewsResource = api.root.addResource("reviews");
+    const reviewsReviewIDResource = reviewsResource.addResource("{reviewID}");
+
+    // GET /reviews/{reviewID}
+    const readReviewFunction = this.createLambda({
+      id: "ReadReview",
+      entry: path.join(__dirname, "..", "lambda", "reviews", "get-review.ts"),
+      dbAccess: true,
+    });
+
+    reviewsReviewIDResource.addMethod(
+      "GET",
+      new apigateway.LambdaIntegration(readReviewFunction),
+    );
   }
 
   private createLambda({
