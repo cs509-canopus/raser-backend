@@ -477,6 +477,24 @@ export class ApiStack extends cdk.Stack {
       "GET",
       new apigateway.LambdaIntegration(readReviewFunction),
     );
+
+    // DELETE /reviews/{reviewID}
+    const unassignReviewerFunction = this.createLambda({
+      id: "UnassignReviewer",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "delete-review.ts",
+      ),
+      dbAccess: true,
+    });
+
+    reviewsReviewIDResource.addMethod(
+      "DELETE",
+      new apigateway.LambdaIntegration(unassignReviewerFunction),
+    );
   }
 
   private createLambda({
