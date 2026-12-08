@@ -113,7 +113,7 @@ export async function createReview(
 ): Promise<CreateReviewResult | CreateReviewError> {
   try {
     const paperByUserResult = await query(
-      `SELECT 1 FROM papers 
+      `SELECT is_closed FROM papers 
        JOIN issues ON papers.issue_id = issues.id
        JOIN journals ON issues.journal_id = journals.id
        WHERE journals.owner_id = $1 AND papers.id = $2::uuid`,
@@ -125,6 +125,14 @@ export async function createReview(
       return {
         statusCode: 404,
         error: `Paper not found: ${args.paperID}`,
+      };
+    }
+
+    // Return error if the paper is closed
+    if (paperByUserResult.rows[0].is_closed) {
+      return {
+        statusCode: 400,
+        error: "Paper is closed",
       };
     }
 

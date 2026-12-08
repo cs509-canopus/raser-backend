@@ -55,6 +55,17 @@ async function makeEditor1RubricDesigner(): Promise<void> {
   ]);
 }
 
+/**
+ * Marks the paper with ID `paperID` as closed
+ */
+async function closePaper(paperID: string): Promise<void> {
+  const { rowCount } = await query(
+    "UPDATE papers SET is_closed = true WHERE id = $1::uuid",
+    [paperID],
+  );
+  expect(rowCount).toBe(1);
+}
+
 describeWithDatabase("createReview", () => {
   it("creates a review on an owned paper with a published rubric", async () => {
     const deadline = new Date("2027-01-15");
@@ -214,6 +225,41 @@ describeWithDatabase("createReview", () => {
     expect(result).toMatchObject({
       statusCode: 400,
       error: "Rubric is deprecated",
+    });
+    expect(await countReviews(IDS.journal1Issue1Paper2)).toBe(0);
+  });
+
+  it("fails when the paper is closed", async () => {
+    await closePaper(IDS.journal1Issue1Paper2);
+
+    const result = await createReview({
+      userID: IDS.editor1,
+      paperID: IDS.journal1Issue1Paper2,
+      rubricID: IDS.rubric1,
+      deadline: new Date("2027-01-15"),
+    });
+
+    expect(result).toMatchObject({
+      statusCode: 400,
+      error: "Paper is closed",
+    });
+    expect(await countReviews(IDS.journal1Issue1Paper2)).toBe(0);
+  });
+
+  it("returns not found instead of closed when the user does not own the closed paper", async () => {
+    // journal1's paper is owned by editor1, not editor2
+    await closePaper(IDS.journal1Issue1Paper2);
+
+    const result = await createReview({
+      userID: IDS.editor2,
+      paperID: IDS.journal1Issue1Paper2,
+      rubricID: IDS.rubric1,
+      deadline: new Date("2027-01-15"),
+    });
+
+    expect(result).toMatchObject({
+      statusCode: 404,
+      error: `Paper not found: ${IDS.journal1Issue1Paper2}`,
     });
     expect(await countReviews(IDS.journal1Issue1Paper2)).toBe(0);
   });
