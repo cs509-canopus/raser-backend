@@ -79,6 +79,17 @@ export async function closePaper(
   return (rows[0] as unknown as PaperRow) ?? null;
 }
 
+export type ReviewStatus = "not-started" | "in-progress" | "completed";
+
+export interface ReviewSummary {
+  reviewID: string;
+  reviewerName: string | null;
+  rubricID: string;
+  rubricTitle: string;
+  deadline: string | null;
+  status: ReviewStatus;
+}
+
 export interface PaperViewInfo {
   journalId: string;
   issueId: string;
@@ -87,7 +98,7 @@ export interface PaperViewInfo {
   authors: string[];
   publicationDate: string | null;
   paperUrl: string | null;
-  reviewIds: string[];
+  reviews: ReviewSummary[];
 }
 
 // only finds the paper if its journal is owned by userId
@@ -120,10 +131,45 @@ export async function getPaperViewInfo(
     | undefined;
   if (!row) return null;
 
-  const reviews = await query("SELECT id FROM reviews WHERE paper_id = $1", [
-    paperId,
-  ]);
-  const reviewIds = reviews.rows.map((r) => (r as { id: string }).id);
+  // A review is in progress once any answer has a score or reasoning (the same rule
+  // DeleteReview uses to decide if a review has been started). Deadline is returned
+  // as a YYYY-MM-DD string. Ordered by creation so the list order is stable.
+  const reviewsResult = await query(
+    `SELECT r.id, r.reviewer_name, r.rubric_id, ru.title AS rubric_title,
+            to_char(r.due_date, 'YYYY-MM-DD') AS deadline,
+            CASE
+              WHEN r.completed THEN 'completed'
+              WHEN EXISTS (
+                SELECT 1 FROM rubric_answers a
+                WHERE a.review_id = r.id
+                  AND (a.score IS NOT NULL OR a.reasoning IS NOT NULL)
+              ) THEN 'in-progress'
+              ELSE 'not-started'
+            END AS status
+     FROM reviews r
+     JOIN rubrics ru ON ru.id = r.rubric_id
+     WHERE r.paper_id = $1
+     ORDER BY r.created_at ASC, r.id ASC`,
+    [paperId],
+  );
+  const reviews: ReviewSummary[] = reviewsResult.rows.map((r) => {
+    const reviewRow = r as {
+      id: string;
+      reviewer_name: string | null;
+      rubric_id: string;
+      rubric_title: string;
+      deadline: string | null;
+      status: ReviewStatus;
+    };
+    return {
+      reviewID: reviewRow.id,
+      reviewerName: reviewRow.reviewer_name,
+      rubricID: reviewRow.rubric_id,
+      rubricTitle: reviewRow.rubric_title,
+      deadline: reviewRow.deadline,
+      status: reviewRow.status,
+    };
+  });
 
   return {
     journalId: row.journal_id,
@@ -133,7 +179,7 @@ export async function getPaperViewInfo(
     authors: row.authors,
     publicationDate: row.publication_date,
     paperUrl: row.paper_url,
-    reviewIds,
+    reviews,
   };
 }
 

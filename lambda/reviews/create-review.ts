@@ -83,6 +83,7 @@ export interface CreateReviewResult {
   reviewID: string;
   paperID: string;
   rubricID: string;
+  rubricTitle: string;
   deadline: Date;
   pin: string;
   reviewerName: string | null;
@@ -137,7 +138,7 @@ export async function createReview(
     }
 
     const rubricResult = await query(
-      `SELECT publication_date, replaced_by_id FROM rubrics 
+      `SELECT title, publication_date, replaced_by_id FROM rubrics
        WHERE (id = $1::uuid AND publication_date IS NOT NULL)
        OR (id = $1::uuid AND designer_id = $2)`,
       [args.rubricID, args.userID],
@@ -193,6 +194,7 @@ export async function createReview(
       reviewID: reviewRow.id,
       paperID: reviewRow.paper_id,
       rubricID: reviewRow.rubric_id,
+      rubricTitle: rubricResult.rows[0].title,
       deadline: reviewRow.due_date || args.deadline,
       pin: reviewRow.pin,
       reviewerName: reviewRow.reviewer_name,

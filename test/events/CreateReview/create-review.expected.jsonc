@@ -4,6 +4,6 @@
     "Access-Control-Allow-Origin": "*"
   },
   "multiValueHeaders": {},
-  "body": "{\"paperID\":\"44444444-0000-4000-8000-000000010102\",\"rubricID\":\"55555555-0000-4000-8000-000000000001\",\"deadline\":\"2027-01-15T00:00:00.000Z\",\"reviewerName\":\"Jordan Reviewer\",\"reviewerEmail\":\"jordan@example.com\"}",
+  "body": "{\"paperID\":\"44444444-0000-4000-8000-000000010102\",\"rubricID\":\"55555555-0000-4000-8000-000000000001\",\"rubricTitle\":\"In Vitro Plant Culture Rubric\",\"deadline\":\"2027-01-15T00:00:00.000Z\",\"reviewerName\":\"Jordan Reviewer\",\"reviewerEmail\":\"jordan@example.com\"}",
   "isBase64Encoded": false
 }

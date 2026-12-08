@@ -37,7 +37,7 @@ export async function viewPaperCore(
         authors: info.authors,
         publicationDate: info.publicationDate,
         paperUrl: info.paperUrl,
-        reviews: info.reviewIds,
+        reviews: info.reviews,
       },
     };
   } catch (err) {
