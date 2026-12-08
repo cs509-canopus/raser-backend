@@ -52,7 +52,9 @@ export interface GetIssueResult {
   volumeNumber: number;
   issueNumber: number;
   createdAt: Date;
-  papers: string[];
+  papers: {
+    id: string;
+  }[];
 }
 
 export interface GetIssueError {
@@ -92,8 +94,7 @@ export async function getIssue(
     // Select all linked papers
     const papersResult = await query(
       `SELECT id FROM papers
-       WHERE issue_id = $1::uuid
-       AND is_closed = false`,
+       WHERE issue_id = $1::uuid`,
       [args.issueID],
     );
 
