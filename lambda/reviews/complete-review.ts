@@ -8,6 +8,10 @@ const pathSchema = z.object({
   reviewID: z.uuid(),
 });
 
+const bodySchema = z.object({
+  pin: z.string(),
+});
+
 export const handler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
@@ -17,15 +21,30 @@ export const handler = async (
     pathParams,
   );
 
-  if (pathErrors) {
+  let bodyArgs;
+  try {
+    bodyArgs = JSON.parse(event.body ?? "{}");
+  } catch {
+    return buildResponse(400, {
+      error: "Invalid JSON body",
+    });
+  }
+  const { result: validatedBody, errors: bodyErrors } = validate(
+    bodySchema,
+    bodyArgs,
+  );
+
+  if (pathErrors || bodyErrors) {
     return buildResponse(400, {
       error: "Input error",
       pathErrors,
+      bodyErrors,
     });
   }
 
   const result = await completeReview({
     reviewID: validatedPath.reviewID,
+    pin: validatedBody.pin,
   });
 
   // Build response object
@@ -35,6 +54,7 @@ export const handler = async (
 
 export interface CompleteReviewArgs {
   reviewID: string;
+  pin: string;
 }
 
 export interface CompleteReviewResult {
@@ -52,6 +72,7 @@ interface ReviewRow {
   id: string;
   rubric_id: string;
   completed: boolean;
+  pin: string;
 }
 
 interface QuestionCountRow {
@@ -70,7 +91,7 @@ export async function completeReview(
   try {
     return await withTransaction(async (client) => {
       const reviewResult = await client.query<ReviewRow>(
-        `SELECT id, rubric_id, completed FROM reviews
+        `SELECT id, rubric_id, completed, pin FROM reviews
          WHERE id = $1::uuid
          FOR UPDATE`,
         [args.reviewID],
@@ -84,6 +105,13 @@ export async function completeReview(
       }
 
       const review = reviewResult.rows[0];
+      if (review.pin !== args.pin) {
+        return {
+          statusCode: 403,
+          error: "Invalid pin",
+        };
+      }
+
       if (review.completed) {
         return {
           statusCode: 400,
