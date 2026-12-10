@@ -9,6 +9,8 @@ name: PR checks
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  # Lets deploy-api.yml run these same checks on the commit it is about to deploy.
+  workflow_call:
 
 # The checks only need to read the code; reading pull requests lets the stack job
 # follow the chain of base branches.
@@ -18,7 +20,7 @@ permissions:
 
 # If new commits are pushed while a run is still going, cancel the outdated run.
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number }}
+  group: pr-checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -36,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BASE: ${{ github.event.pull_request.base.ref }}
+          BASE: ${{ github.event.pull_request.base.ref || github.ref_name }}
         run: |
           base="$BASE"
           chain="$base"
