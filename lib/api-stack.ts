@@ -611,9 +611,12 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    reviewsReviewIDResource.addMethod(
+    const reviewsReviewIDAccessResource =
+      reviewsReviewIDResource.addResource("access");
+    reviewsReviewIDAccessResource.addMethod(
       "POST",
       new apigateway.LambdaIntegration(accessReviewFunction),
+      { authorizationType: apigateway.AuthorizationType.NONE }, // public
     );
   }
 
