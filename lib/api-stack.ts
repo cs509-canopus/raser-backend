@@ -41,7 +41,7 @@ export class ApiStack extends cdk.Stack {
     this.dbEnvironment = {
       DB_HOST: this.db.dbInstanceEndpointAddress,
       DB_PORT: this.db.dbInstanceEndpointPort,
-      DB_NAME: stageName, 
+      DB_NAME: stageName,
       DB_USER: "raser_lambda",
       NODE_EXTRA_CA_CERTS: "/var/runtime/ca-cert.pem",
     };
@@ -86,7 +86,7 @@ export class ApiStack extends cdk.Stack {
     echoResource.addMethod(
       "POST",
       new apigateway.LambdaIntegration(echoFunction),
-      { authorizationType: apigateway.AuthorizationType.NONE }, 
+      { authorizationType: apigateway.AuthorizationType.NONE },
     );
 
     const listJournalsFunction = this.createLambda({
@@ -175,7 +175,6 @@ export class ApiStack extends cdk.Stack {
     );
 
     const issuesResource = api.root.addResource("issues");
-  
 
     const getIssueFunction = this.createLambda({
       id: "GetIssue",
@@ -204,7 +203,6 @@ export class ApiStack extends cdk.Stack {
       value: `Created ApiStack for stage '${stageName}'`,
     });
 
-  
     const addPaperFunction = this.createLambda({
       id: "AddPaper",
       entry: path.join(__dirname, "..", "lambda", "papers", "add-paper.ts"),
