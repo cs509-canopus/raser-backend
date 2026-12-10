@@ -1,9 +1,16 @@
 import { createRubric, handler } from "../lambda/rubrics/create-rubric";
-import { query } from "../lambda/db";
+import { query, withTransaction } from "../lambda/db";
 import { describeWithDatabase, IDS } from "./db/describe-with-database";
-import { buildEvent } from "./helpers/events";
+import { buildEvent, NON_UUID_USER_ID } from "./helpers/events";
 import { readFileSync } from "fs";
 import { join } from "path";
+
+// withTransaction runs the real implementation unless a test overrides it
+jest.mock("../lambda/db", () => {
+  const actual = jest.requireActual("../lambda/db");
+  return { ...actual, withTransaction: jest.fn(actual.withTransaction) };
+});
+const mockWithTransaction = jest.mocked(withTransaction);
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,6 +84,7 @@ describeWithDatabase("createRubric", () => {
       score: 0,
       publicationDate: null,
       deprecationDate: null,
+      status: "draft",
     });
 
     // Make sure the rubric has no questions in the database
@@ -150,10 +158,12 @@ describeWithDatabase("createRubric", () => {
   it("should return an error if the database query fails", async () => {
     const rubricCount = await countRubrics();
 
-    // An invalid UUID makes the query fail
+    // Make the transaction fail
+    mockWithTransaction.mockRejectedValueOnce(new Error("database is down"));
+
     const result = await createRubric({
       title: "Test Rubric",
-      designer: "not-a-uuid",
+      designer: IDS.designer1,
       highQualityThreshold: 40,
       lowQualityThreshold: 25,
     });
@@ -309,12 +319,25 @@ describeWithDatabase("createRubric handler", () => {
     expect((await getRubric(body.rubricID)).title).toBe("Test Rubric");
   });
 
+  it("should create a rubric for a user whose ID is not a UUID", async () => {
+    const result = await handler(
+      buildEvent({ userID: NON_UUID_USER_ID, body: validBody }),
+    );
+
+    expect(result.statusCode).toBe(201);
+    const body = JSON.parse(result.body);
+    expect(body.designerID).toBe(NON_UUID_USER_ID);
+    expect((await getRubric(body.rubricID)).designer_id).toBe(NON_UUID_USER_ID);
+  });
+
   it("should return 400 if rubric creation fails", async () => {
     const rubricCount = await countRubrics();
 
-    // An invalid user ID makes the insert fail
+    // Make the transaction fail
+    mockWithTransaction.mockRejectedValueOnce(new Error("database is down"));
+
     const result = await handler(
-      buildEvent({ userID: "not-a-uuid", body: validBody }),
+      buildEvent({ userID: IDS.designer1, body: validBody }),
     );
 
     expect(result.statusCode).toBe(400);

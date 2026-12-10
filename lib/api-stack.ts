@@ -260,6 +260,26 @@ export class ApiStack extends cdk.Stack {
       new apigateway.LambdaIntegration(closePaperFunction),
     );
 
+    const createReviewFunction = this.createLambda({
+      id: "CreateReview",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "create-review.ts",
+      ),
+      dbAccess: true,
+    });
+
+    // /papers/{paperID}/reviews
+    const papersPaperIDReviewsResource =
+      papersPaperIDResource.addResource("reviews");
+    papersPaperIDReviewsResource.addMethod(
+      "POST",
+      new apigateway.LambdaIntegration(createReviewFunction),
+    );
+
     // RUBRIC ENDPOINTS
     const rubricsResource = api.root.addResource("rubrics");
 
@@ -460,6 +480,40 @@ export class ApiStack extends cdk.Stack {
     rubricQuestionResource.addMethod(
       "PATCH",
       new apigateway.LambdaIntegration(editQuestionFunction),
+    );
+
+    // /reviews/{reviewID}
+    const reviewsResource = api.root.addResource("reviews");
+    const reviewsReviewIDResource = reviewsResource.addResource("{reviewID}");
+
+    // GET /reviews/{reviewID}
+    const readReviewFunction = this.createLambda({
+      id: "ReadReview",
+      entry: path.join(__dirname, "..", "lambda", "reviews", "get-review.ts"),
+      dbAccess: true,
+    });
+
+    reviewsReviewIDResource.addMethod(
+      "GET",
+      new apigateway.LambdaIntegration(readReviewFunction),
+    );
+
+    // DELETE /reviews/{reviewID}
+    const unassignReviewerFunction = this.createLambda({
+      id: "UnassignReviewer",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "delete-review.ts",
+      ),
+      dbAccess: true,
+    });
+
+    reviewsReviewIDResource.addMethod(
+      "DELETE",
+      new apigateway.LambdaIntegration(unassignReviewerFunction),
     );
   }
 

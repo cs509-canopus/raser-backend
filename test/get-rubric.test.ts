@@ -13,7 +13,7 @@ const MISSING_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 async function createUnpublishedRubric(): Promise<string> {
   const { rows } = await query(
     `INSERT INTO rubrics (id, designer_id, title, high_score_threshold, low_score_threshold)
-     VALUES ($1::uuid, $2::uuid, 'Unpublished Rubric', 8, 4) RETURNING *`,
+     VALUES ($1::uuid, $2, 'Unpublished Rubric', 8, 4) RETURNING *`,
     [UNPUBLISHED_ID, IDS.designer1],
   );
   expect(rows).toHaveLength(1);

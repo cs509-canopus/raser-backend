@@ -4,6 +4,7 @@ import { getUserID } from "../auth";
 import { buildResponse } from "../response-builder";
 import { validate } from "../validation";
 import * as z from "zod";
+import type { RubricStatus } from "./shared/types";
 
 const querySchema = z
   .object({
@@ -92,6 +93,8 @@ export interface ListRubricsResult {
     lowQualityThreshold: number;
     questionCount: number;
     publicationDate: Date | null;
+    deprecationDate: Date | null;
+    status: RubricStatus;
     replacedByID: string | null;
   }[];
 }
@@ -108,6 +111,8 @@ interface RubricsSchema {
   low_score_threshold: number;
   question_count: number;
   publication_date: Date | null;
+  deprecation_date: Date | null;
+  status: RubricStatus;
   replaced_by_id: string | null;
 }
 
@@ -127,6 +132,8 @@ export async function listRubrics(
          r.high_score_threshold,
          r.low_score_threshold,
          r.publication_date,
+         r.deprecation_date,
+         r.status,
          r.replaced_by_id,
          COUNT(rq.rubric_id)::int AS question_count
        FROM rubrics r
@@ -135,7 +142,7 @@ export async function listRubrics(
        WHERE (r.designer_id = $1 OR r.publication_date IS NOT NULL)
          AND ($2::timestamp IS NULL OR r.publication_date > $2)
          AND ($3::timestamp IS NULL OR r.publication_date < $3)
-         AND ($4::boolean IS NULL OR (r.replaced_by_id IS NOT NULL) = $4)
+         AND ($4::boolean IS NULL OR (r.status = 'deprecated') = $4)
        GROUP BY
          r.id,
          r.designer_id,
@@ -143,6 +150,8 @@ export async function listRubrics(
          r.high_score_threshold,
          r.low_score_threshold,
          r.publication_date,
+         r.deprecation_date,
+         r.status,
          r.is_favorite,
          r.replaced_by_id,
          r.created_at
@@ -162,6 +171,8 @@ export async function listRubrics(
         lowQualityThreshold: row.low_score_threshold,
         questionCount: row.question_count,
         publicationDate: row.publication_date,
+        deprecationDate: row.deprecation_date,
+        status: row.status,
         replacedByID: row.replaced_by_id,
       })),
     };

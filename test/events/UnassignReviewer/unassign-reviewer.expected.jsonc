@@ -1,0 +1,9 @@
+{
+  "statusCode": 200,
+  "headers": {
+    "Access-Control-Allow-Origin": "*"
+  },
+  "multiValueHeaders": {},
+  "body": "{\"reviewID\":\"66666666-0000-4000-8000-000000000003\"}",
+  "isBase64Encoded": false
+}

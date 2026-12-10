@@ -16,11 +16,25 @@ async function createTestRubric(published: boolean): Promise<string> {
   const testID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
   const { rows } = await query(
     `INSERT INTO rubrics (id, designer_id, title, high_score_threshold, low_score_threshold, publication_date)
-     VALUES ($1::uuid, $2::uuid, 'Test Rubric', 40, 25, $3) RETURNING *`,
+     VALUES ($1::uuid, $2, 'Test Rubric', 40, 25, $3) RETURNING *`,
     [testID, IDS.designer1, published ? "2026-02-01T09:00:00Z" : null],
   );
   expect(rows).toHaveLength(1);
   return testID;
+}
+
+/**
+ * Returns the deprecation_date and status of the rubric with ID `rubricID`
+ */
+async function getDeprecation(
+  rubricID: string,
+): Promise<{ deprecation_date: Date | null; status: string }> {
+  const { rows } = await query(
+    "SELECT deprecation_date, status FROM rubrics WHERE id = $1::uuid",
+    [rubricID],
+  );
+  expect(rows).toHaveLength(1);
+  return rows[0];
 }
 
 /**
@@ -153,6 +167,29 @@ describeWithDatabase("deprecateRubric", () => {
     expect(await getReplacedByID(IDS.rubric1)).toBe(IDS.rubric2);
   });
 
+  it("fails on rubric that only has a deprecation date", async () => {
+    // Deprecate rubric1 directly in the database without a replacement
+    await query(
+      "UPDATE rubrics SET deprecation_date = now() WHERE id = $1::uuid",
+      [IDS.rubric1],
+    );
+
+    const result = await deprecateRubric({
+      userID: IDS.designer1,
+      rubricID: IDS.rubric1,
+      replacementID: IDS.rubric2,
+    });
+
+    // Make sure it errored
+    expect(result).toHaveProperty("error");
+    expect((result as DeprecateRubricError).error).toBe(
+      "Cannot deprecate an already deprecated rubric",
+    );
+
+    // Make sure no replacement was set
+    expect(await getReplacedByID(IDS.rubric1)).toBeNull();
+  });
+
   it("fails when replacing a rubric with itself", async () => {
     // Try replacing rubric1 with rubric1
     const result = await deprecateRubric({
@@ -191,8 +228,18 @@ describeWithDatabase("deprecateRubric", () => {
     // Make sure rubric1 is now replaced by rubric2 in the database
     expect(await getReplacedByID(IDS.rubric1)).toBe(IDS.rubric2);
 
+    // Make sure the returned deprecation date is the one stored, and rubric1 is deprecated
+    expect(await getDeprecation(IDS.rubric1)).toEqual({
+      deprecation_date: result.deprecationDate,
+      status: "deprecated",
+    });
+
     // Make sure rubric2 was not changed
     expect(await getReplacedByID(IDS.rubric2)).toBeNull();
+    expect(await getDeprecation(IDS.rubric2)).toEqual({
+      deprecation_date: null,
+      status: "published",
+    });
   });
 
   it("deprecates rubric1 with the handler", async () => {

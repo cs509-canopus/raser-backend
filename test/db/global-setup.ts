@@ -9,7 +9,7 @@ import {
 const TEMPLATE_DB = "raser_template";
 const CERT_DIR = path.resolve(__dirname, "certs");
 const SQL_FILES = [
-  path.resolve(__dirname, "../../db/schema.sql"),
+  path.resolve(__dirname, "../../db/schema/v2.sql"),
   path.resolve(__dirname, "test-data.sql"),
 ];
 
