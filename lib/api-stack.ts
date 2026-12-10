@@ -94,6 +94,47 @@ export class ApiStack extends cdk.Stack {
       { authorizationType: apigateway.AuthorizationType.NONE }, // public
     );
 
+    // /account/setup and /account/access
+    const accountResource = api.root.addResource("account");
+
+    const setupAccountFunction = this.createLambda({
+      id: "SetupAccount",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "account",
+        "setup-account.ts",
+      ),
+      dbAccess: true,
+    });
+
+    accountResource
+      .addResource("setup")
+      .addMethod(
+        "POST",
+        new apigateway.LambdaIntegration(setupAccountFunction),
+      );
+
+    const getAccountAccessFunction = this.createLambda({
+      id: "GetAccountAccess",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "account",
+        "get-account-access.ts",
+      ),
+      dbAccess: true,
+    });
+
+    accountResource
+      .addResource("access")
+      .addMethod(
+        "GET",
+        new apigateway.LambdaIntegration(getAccountAccessFunction),
+      );
+
     const listJournalsFunction = this.createLambda({
       id: "ListJournals",
       entry: path.join(
@@ -534,6 +575,27 @@ export class ApiStack extends cdk.Stack {
     reviewsReviewIDResource.addMethod(
       "DELETE",
       new apigateway.LambdaIntegration(unassignReviewerFunction),
+    );
+
+    // POST /reviews/{reviewID}/complete
+    const completeReviewFunction = this.createLambda({
+      id: "CompleteReview",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "complete-review.ts",
+      ),
+      dbAccess: true,
+    });
+
+    const reviewsReviewIDCompleteResource =
+      reviewsReviewIDResource.addResource("complete");
+    reviewsReviewIDCompleteResource.addMethod(
+      "POST",
+      new apigateway.LambdaIntegration(completeReviewFunction),
+      { authorizationType: apigateway.AuthorizationType.NONE }, // public, uses the review's pin instead
     );
   }
 
