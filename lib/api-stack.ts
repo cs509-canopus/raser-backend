@@ -597,6 +597,27 @@ export class ApiStack extends cdk.Stack {
       new apigateway.LambdaIntegration(completeReviewFunction),
       { authorizationType: apigateway.AuthorizationType.NONE }, // public, uses the review's pin instead
     );
+
+    // POST /reviews/{reviewID}/access
+    const accessReviewFunction = this.createLambda({
+      id: "AccessReview",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "access-review.ts",
+      ),
+      dbAccess: true,
+    });
+
+    const reviewsReviewIDAccessResource =
+      reviewsReviewIDResource.addResource("access");
+    reviewsReviewIDAccessResource.addMethod(
+      "POST",
+      new apigateway.LambdaIntegration(accessReviewFunction),
+      { authorizationType: apigateway.AuthorizationType.NONE }, // public
+    );
   }
 
   private createLambda({
