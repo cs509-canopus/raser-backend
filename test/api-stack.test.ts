@@ -36,7 +36,7 @@ test("creates one Cognito user pool authorizer", () => {
   });
 });
 
-test("every endpoint except /echo and completing a review requires a logged-in user", () => {
+test("every endpoint except /echo and review-related endpoints requires a logged-in user", () => {
   const [authorizerID] = Object.keys(
     template.findResources("AWS::ApiGateway::Authorizer"),
   );
@@ -44,12 +44,15 @@ test("every endpoint except /echo and completing a review requires a logged-in u
   for (const [logicalID, method] of Object.entries(methods)) {
     const props = method.Properties;
 
+    console.log(logicalID);
+
     // CORS preflights, the echo test endpoint, and completing a review (which uses the
     // review's own pin instead of a login) stay public
     if (
       props.HttpMethod === "OPTIONS" ||
       logicalID.includes("echo") ||
-      logicalID.includes("complete")
+      logicalID.includes("reviewIDcomplete") ||
+      logicalID.includes("reviewIDaccess")
     ) {
       expect(props.AuthorizationType).toBe("NONE");
       continue;
