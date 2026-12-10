@@ -26,6 +26,9 @@ jobs:
     # Manual runs on any other branch are skipped instead of deployed.
     if: ${{ github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/pr-checks.yml
+    permissions:
+      contents: read
+      pull-requests: read
 
   deploy:
     name: Deploy ApiStack
