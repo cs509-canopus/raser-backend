@@ -601,7 +601,13 @@ export class ApiStack extends cdk.Stack {
     // POST /reviews/{reviewID}/access
     const accessReviewFunction = this.createLambda({
       id: "AccessReview",
-      entry: path.join(__dirname, "..", "lambda","reviews", "access-review.ts"),
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "access-review.ts",
+      ),
       dbAccess: true,
     });
 
