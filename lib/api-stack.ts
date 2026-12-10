@@ -94,6 +94,47 @@ export class ApiStack extends cdk.Stack {
       { authorizationType: apigateway.AuthorizationType.NONE }, // public
     );
 
+    // /account/setup and /account/access
+    const accountResource = api.root.addResource("account");
+
+    const setupAccountFunction = this.createLambda({
+      id: "SetupAccount",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "account",
+        "setup-account.ts",
+      ),
+      dbAccess: true,
+    });
+
+    accountResource
+      .addResource("setup")
+      .addMethod(
+        "POST",
+        new apigateway.LambdaIntegration(setupAccountFunction),
+      );
+
+    const getAccountAccessFunction = this.createLambda({
+      id: "GetAccountAccess",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "account",
+        "get-account-access.ts",
+      ),
+      dbAccess: true,
+    });
+
+    accountResource
+      .addResource("access")
+      .addMethod(
+        "GET",
+        new apigateway.LambdaIntegration(getAccountAccessFunction),
+      );
+
     const listJournalsFunction = this.createLambda({
       id: "ListJournals",
       entry: path.join(
