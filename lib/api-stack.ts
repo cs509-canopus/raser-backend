@@ -35,14 +35,13 @@ export class ApiStack extends cdk.Stack {
       this.vpc,
     );
 
-    // Get database instance for the stage that this is a part of
     this.db = DatabaseInstance.fromLookup(this, "Database", {
       instanceIdentifier: "raser-shared-db",
     });
     this.dbEnvironment = {
       DB_HOST: this.db.dbInstanceEndpointAddress,
       DB_PORT: this.db.dbInstanceEndpointPort,
-      DB_NAME: stageName, // use the db associated with the current stage
+      DB_NAME: stageName, 
       DB_USER: "raser_lambda",
       NODE_EXTRA_CA_CERTS: "/var/runtime/ca-cert.pem",
     };
@@ -53,7 +52,6 @@ export class ApiStack extends cdk.Stack {
       { cognitoUserPools: [props.userPool] },
     );
 
-    // Declare tutorial-api API gateway
     const api = new apigateway.RestApi(this, "RaserApi", {
       restApiName: `${stageName.toLowerCase()}-RaserApi`,
 
@@ -62,13 +60,11 @@ export class ApiStack extends cdk.Stack {
         authorizationType: apigateway.AuthorizationType.COGNITO,
       },
 
-      // Enable CORS for all methods and all origins on all resources in the API
       defaultCorsPreflightOptions: {
         allowOrigins: apigateway.Cors.ALL_ORIGINS,
         allowMethods: apigateway.Cors.ALL_METHODS,
       },
 
-      // Make URLs end in /api/ instead of /prod/
       deployOptions: { stageName: "api" },
     });
 
@@ -86,12 +82,11 @@ export class ApiStack extends cdk.Stack {
       entry: path.join(__dirname, "..", "lambda", "echo.ts"),
     });
 
-    // /echo/{quantity}
     const echoResource = api.root.addResource("echo").addResource("{quantity}");
     echoResource.addMethod(
       "POST",
       new apigateway.LambdaIntegration(echoFunction),
-      { authorizationType: apigateway.AuthorizationType.NONE }, // public
+      { authorizationType: apigateway.AuthorizationType.NONE }, 
     );
 
     const listJournalsFunction = this.createLambda({
@@ -106,7 +101,6 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    // /journals
     const journalsResource = api.root.addResource("journals");
     journalsResource.addMethod(
       "GET",
@@ -119,7 +113,6 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    // /journals/{journalID}
     const journalsJournalIDResource =
       journalsResource.addResource("{journalID}");
     journalsJournalIDResource.addMethod(
@@ -127,7 +120,6 @@ export class ApiStack extends cdk.Stack {
       new apigateway.LambdaIntegration(getJournalFunction),
     );
 
-    // POST /journals
     const createJournalFunction = this.createLambda({
       id: "CreateJournal",
       entry: path.join(
@@ -156,7 +148,6 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    // /journals/{journalID}/issues
     const journalsJournalIDIssueResource =
       journalsJournalIDResource.addResource("issues");
     journalsJournalIDIssueResource.addMethod(
@@ -176,7 +167,6 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    // /journals/{journalID}/withdraw
     const journalsJournalIDWithdrawResource =
       journalsJournalIDResource.addResource("withdraw");
     journalsJournalIDWithdrawResource.addMethod(
@@ -185,7 +175,7 @@ export class ApiStack extends cdk.Stack {
     );
 
     const issuesResource = api.root.addResource("issues");
-    // TODO: insert POST /issues (CreateIssue) here
+  
 
     const getIssueFunction = this.createLambda({
       id: "GetIssue",
@@ -193,7 +183,6 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    // /issues/{issueId}
     const issuesIssueIDResource = issuesResource.addResource("{issueID}");
     issuesIssueIDResource.addMethod(
       "GET",
@@ -211,20 +200,17 @@ export class ApiStack extends cdk.Stack {
       new apigateway.LambdaIntegration(deleteIssueFunction),
     );
 
-    // Get the name of this stage and print a creation message. This is printed whenever
-    // this stage is deployed
     new cdk.CfnOutput(this, "CreationMessage", {
       value: `Created ApiStack for stage '${stageName}'`,
     });
 
-    // paper endpoints, issues #21-23
+  
     const addPaperFunction = this.createLambda({
       id: "AddPaper",
       entry: path.join(__dirname, "..", "lambda", "papers", "add-paper.ts"),
       dbAccess: true,
     });
 
-    // /issues/{issueID}/papers
     const issuesIssueIDPapersResource =
       issuesIssueIDResource.addResource("papers");
     issuesIssueIDPapersResource.addMethod(
@@ -238,7 +224,6 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    // /papers/{paperID}
     const papersResource = api.root.addResource("papers");
     const papersPaperIDResource = papersResource.addResource("{paperID}");
     papersPaperIDResource.addMethod(
@@ -283,8 +268,6 @@ export class ApiStack extends cdk.Stack {
       ),
       dbAccess: true,
     });
-
-    // /papers/{paperID}/reviews
     const papersPaperIDReviewsResource =
       papersPaperIDResource.addResource("reviews");
     papersPaperIDReviewsResource.addMethod(
@@ -309,7 +292,6 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
-    // GET /rubrics/
     rubricsResource.addMethod(
       "GET",
       new apigateway.LambdaIntegration(listRubricsFunction),
@@ -534,6 +516,26 @@ export class ApiStack extends cdk.Stack {
     reviewsReviewIDResource.addMethod(
       "DELETE",
       new apigateway.LambdaIntegration(unassignReviewerFunction),
+    );
+
+    // POST /reviews/{reviewID}/complete
+    const completeReviewFunction = this.createLambda({
+      id: "CompleteReview",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "complete-review.ts",
+      ),
+      dbAccess: true,
+    });
+
+    const reviewsReviewIDCompleteResource =
+      reviewsReviewIDResource.addResource("complete");
+    reviewsReviewIDCompleteResource.addMethod(
+      "POST",
+      new apigateway.LambdaIntegration(completeReviewFunction),
     );
   }
 
