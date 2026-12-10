@@ -252,6 +252,18 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
+    const withdrawPaperFunction = this.createLambda({
+      id: "WithdrawPaper",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "papers",
+        "withdraw-paper.ts",
+      ),
+      dbAccess: true,
+    });
+
     // /papers/{paperID}/close
     const papersPaperIDCloseResource =
       papersPaperIDResource.addResource("close");
@@ -278,6 +290,14 @@ export class ApiStack extends cdk.Stack {
     papersPaperIDReviewsResource.addMethod(
       "POST",
       new apigateway.LambdaIntegration(createReviewFunction),
+    );
+
+    // /papers/{paperID}/withdraw
+    const papersPaperIDWithdrawResource =
+      papersPaperIDResource.addResource("withdraw");
+    papersPaperIDWithdrawResource.addMethod(
+      "POST",
+      new apigateway.LambdaIntegration(withdrawPaperFunction),
     );
 
     // RUBRIC ENDPOINTS

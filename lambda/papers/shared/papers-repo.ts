@@ -27,7 +27,7 @@ export async function journalIdForIssue(
 }
 
 const PAPER_COLUMNS =
-  "id, issue_id, title, is_closed, authors, publication_date, paper_url, created_at";
+  "id, issue_id, title, is_closed, is_withdrawn, authors, publication_date, paper_url, created_at";
 
 export async function insertPaper(
   query: QueryFn,
@@ -79,6 +79,17 @@ export async function closePaper(
   return (rows[0] as unknown as PaperRow) ?? null;
 }
 
+export async function withdrawPaper(
+  query: QueryFn,
+  paperId: string,
+): Promise<PaperRow | null> {
+  const { rows } = await query(
+    `UPDATE papers SET is_withdrawn = true WHERE id = $1 RETURNING ${PAPER_COLUMNS}`,
+    [paperId],
+  );
+  return (rows[0] as unknown as PaperRow) ?? null;
+}
+
 export type ReviewStatus = "not-started" | "in-progress" | "completed";
 
 export interface ReviewSummary {
@@ -95,6 +106,7 @@ export interface PaperViewInfo {
   issueId: string;
   title: string;
   isClosed: boolean;
+  isWithdrawn: boolean;
   authors: string[];
   publicationDate: string | null;
   paperUrl: string | null;
@@ -109,7 +121,7 @@ export async function getPaperViewInfo(
 ): Promise<PaperViewInfo | null> {
   // return date as YYYY-MM-DD string
   const { rows } = await query(
-    `SELECT j.id AS journal_id, i.id AS issue_id, p.title, p.is_closed, p.authors,
+    `SELECT j.id AS journal_id, i.id AS issue_id, p.title, p.is_closed, p.is_withdrawn, p.authors,
             to_char(p.publication_date, 'YYYY-MM-DD') AS publication_date,
             p.paper_url
      FROM papers p
@@ -124,6 +136,7 @@ export async function getPaperViewInfo(
         issue_id: string;
         title: string;
         is_closed: boolean;
+        is_withdrawn: boolean;
         authors: string[];
         publication_date: string | null;
         paper_url: string | null;
@@ -176,6 +189,7 @@ export async function getPaperViewInfo(
     issueId: row.issue_id,
     title: row.title,
     isClosed: row.is_closed,
+    isWithdrawn: row.is_withdrawn,
     authors: row.authors,
     publicationDate: row.publication_date,
     paperUrl: row.paper_url,
@@ -189,6 +203,17 @@ export async function hasIncompleteReview(
 ): Promise<boolean> {
   const { rows } = await query(
     "SELECT 1 FROM reviews WHERE paper_id = $1 AND completed = false LIMIT 1",
+    [paperId],
+  );
+  return rows.length > 0;
+}
+
+export async function hasAnyReview(
+  query: QueryFn,
+  paperId: string,
+): Promise<boolean> {
+  const { rows } = await query(
+    "SELECT 1 FROM reviews WHERE paper_id = $1 LIMIT 1",
     [paperId],
   );
   return rows.length > 0;

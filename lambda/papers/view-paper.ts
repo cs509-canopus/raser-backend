@@ -34,6 +34,7 @@ export async function viewPaperCore(
         paperID: paperId,
         title: info.title,
         isClosed: info.isClosed,
+        isWithdrawn: info.isWithdrawn,
         authors: info.authors,
         publicationDate: info.publicationDate,
         paperUrl: info.paperUrl,
