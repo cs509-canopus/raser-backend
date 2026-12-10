@@ -123,7 +123,7 @@ interface RubricQuestionsSchema {
   section: number;
   index: number;
   question: string;
-  score_explanations: string[] | null;
+  score_explanations: string | null;
 }
 
 // Create question
@@ -176,7 +176,7 @@ export async function createRubricQuestion(
            question,
            score_explanations
          )
-         VALUES ($1::uuid, $2, $3, $4, $5::jsonb)
+         VALUES ($1::uuid, $2, $3, $4, $5)
          RETURNING *`,
         [
           args.rubricID,
@@ -199,8 +199,10 @@ export async function createRubricQuestion(
       rubricID: questionRow.rubric_id,
       section: questionRow.section,
       index: questionRow.index,
-      question: questionRow.question,
-      scoreExplanations: questionRow.score_explanations ?? [],
+      question: questionRow.question ?? "",
+      scoreExplanations: JSON.parse(
+        questionRow.score_explanations ?? "[]"
+      ),
     };
 
   } catch (err) {
