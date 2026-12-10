@@ -55,7 +55,8 @@ export const handler = async (
   });
 
   // construct response object
-  return buildResponse(result.statusCode, result);
+  const { statusCode, ...body } = result;
+  return buildResponse(statusCode, body);
 };
 
 export interface AccessReviewArgs {
