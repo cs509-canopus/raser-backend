@@ -54,7 +54,6 @@ CREATE TABLE papers (
     issue_id           UUID NOT NULL,
     title              TEXT NOT NULL,
     is_closed          BOOLEAN NOT NULL DEFAULT false,
-    is_withdrawn       BOOLEAN NOT NULL DEFAULT false,
     authors            TEXT[] NOT NULL DEFAULT '{}',
     publication_date   DATE,
     paper_url          TEXT,
