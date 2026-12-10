@@ -26,7 +26,7 @@ async function createTestRubric({
   const testID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
   const { rows } = await query(
     `INSERT INTO rubrics (id, designer_id, title, high_score_threshold, low_score_threshold, publication_date)
-     VALUES ($1::uuid, $2::uuid, 'Test Rubric', 8, 4, $3) RETURNING *`,
+     VALUES ($1::uuid, $2, 'Test Rubric', 8, 4, $3) RETURNING *`,
     [testID, IDS.designer1, published ? "2026-02-01T09:00:00Z" : null],
   );
   expect(rows).toHaveLength(1);

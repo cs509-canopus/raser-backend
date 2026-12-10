@@ -9,7 +9,7 @@ import {
 const TEMPLATE_DB = "raser_template";
 const CERT_DIR = path.resolve(__dirname, "certs");
 const SQL_FILES = [
-  path.resolve(__dirname, "../../db/schema.sql"),
+  path.resolve(__dirname, "../../db/schema/v3.sql"),
   path.resolve(__dirname, "test-data.sql"),
 ];
 
@@ -42,6 +42,7 @@ export default async function globalSetup(): Promise<void> {
       } catch (err) {
         throw new Error(
           `Failed to run ${path.relative(process.cwd(), file)}: ${(err as Error).message}`,
+          { cause: err },
         );
       }
     }

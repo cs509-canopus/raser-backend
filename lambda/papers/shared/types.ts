@@ -3,6 +3,7 @@ export interface PaperRow {
   issue_id: string;
   title: string;
   is_closed: boolean;
+  is_withdrawn: boolean;
   authors: string[];
   publication_date: string | null;
   paper_url: string | null;

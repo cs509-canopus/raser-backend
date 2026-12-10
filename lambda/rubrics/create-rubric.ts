@@ -4,6 +4,7 @@ import { DatabaseError } from "pg";
 import { getUserID } from "../auth";
 import { buildResponse } from "../response-builder";
 import { ensureRubricDesigner } from "../users";
+import type { RubricStatus } from "./shared/types";
 import { validate } from "../validation";
 import * as z from "zod";
 
@@ -77,8 +78,9 @@ export interface CreateRubricResult {
   highQualityThreshold: number;
   lowQualityThreshold: number;
   score: number;
-  publicationDate?: Date;
-  deprecationDate: null;
+  publicationDate: Date | null;
+  deprecationDate: Date | null;
+  status: RubricStatus;
 }
 
 export interface CreateRubricError {
@@ -87,11 +89,13 @@ export interface CreateRubricError {
 
 interface RubricsSchema {
   id: string;
-  designer: string;
+  designer_id: string;
   title: string;
   high_score_threshold: number;
   low_score_threshold: number;
-  publication_date?: Date;
+  publication_date: Date | null;
+  deprecation_date: Date | null;
+  status: RubricStatus;
 }
 
 export async function createRubric(
@@ -133,14 +137,15 @@ export async function createRubric(
 
     return {
       rubricID: rubricRow.id,
-      designerID: rubricRow.designer,
+      designerID: rubricRow.designer_id,
       title: rubricRow.title,
       questions: [],
       highQualityThreshold: rubricRow.high_score_threshold,
       lowQualityThreshold: rubricRow.low_score_threshold,
       score: 0,
       publicationDate: rubricRow.publication_date,
-      deprecationDate: null,
+      deprecationDate: rubricRow.deprecation_date,
+      status: rubricRow.status,
     };
   } catch (err) {
     if (err instanceof DatabaseError && err.code === "23505") {

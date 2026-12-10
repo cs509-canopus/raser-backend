@@ -8,7 +8,7 @@ export const handler = async (
 ): Promise<APIGatewayProxyResult> => {
   // Extract query params
   const queryParams = event.queryStringParameters || {};
-  let query = queryParams.query;
+  const query = queryParams.query;
 
   // Get ID of logged-in user
   const userID = getUserID(event);

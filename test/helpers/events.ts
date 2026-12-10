@@ -27,3 +27,8 @@ export function buildEvent({
 
 /** A Cognito user that just signed up and has no rows in the database yet */
 export const NEW_USER_ID = "77777777-0000-4000-8000-000000000001";
+
+/**
+ * A user ID that is not a UUID. User IDs are TEXT (Cognito sub), so this must work too.
+ */
+export const NON_UUID_USER_ID = "us-east-1:not-a-uuid";

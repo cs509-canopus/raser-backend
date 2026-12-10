@@ -33,7 +33,7 @@ The usages of the script are as follows:
 ```sh
 # Most important usages:
 scripts/db-connect.sh                         # interactive psql on your $RASER_STAGE database
-scripts/db-connect.sh -f db/schema.sql        # run a SQL file
+scripts/db-connect.sh -f db/schema/v2.sql     # run a SQL file
 
 # Other less-common usages:
 scripts/db-connect.sh -c 'select now();'      # any extra arguments go to psql
@@ -49,4 +49,21 @@ port 5433. The connection string for the database is:
 ```
 postgresql://raser_admin@localhost:5433/<stage-name>
 ```
+
+## Schema versions and migrations
+
+Schemas are versioned in `db/schema/` (`v1.sql`, `v2.sql`, ...). Each file is the complete
+schema for that version, with its version number and creation date at the top. Use the
+latest version for new databases (e.g. `scripts/create-databases.sh`, the test setup).
+
+To upgrade an existing database without losing its data, run the matching transaction
+in `db/transactions/`. Each one runs inside a single transaction, so a failure changes
+nothing:
+
+```sh
+scripts/db-connect.sh -f db/transactions/v1-to-v2.sql
+```
+
+Run each transaction once per stage database, in order, and only on databases that are
+still at the older version.
 

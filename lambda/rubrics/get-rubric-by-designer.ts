@@ -3,6 +3,7 @@ import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { query } from "../db";
 import { buildResponse } from "../response-builder";
 import { getUserID } from "../auth";
+import type { RubricStatus } from "./shared/types";
 
 export const handler = async (
   event: APIGatewayProxyEvent,
@@ -30,6 +31,8 @@ export interface RubricListItem {
   highQualityThreshold: number;
   lowQualityThreshold: number;
   publicationDate: Date | null;
+  deprecationDate: Date | null;
+  status: RubricStatus;
   isFavorite: boolean;
   replacedByID: string | null;
   createdAt: Date;
@@ -47,6 +50,8 @@ interface RubricsSchema {
   high_score_threshold: number;
   low_score_threshold: number;
   publication_date: Date | null;
+  deprecation_date: Date | null;
+  status: RubricStatus;
   is_favorite: boolean;
   replaced_by_id: string | null;
   created_at: Date;
@@ -64,7 +69,9 @@ export async function listUserRubrics(
                r.title, 
                r.high_score_threshold, 
                r.low_score_threshold, 
-               r.publication_date, 
+               r.publication_date,
+               r.deprecation_date,
+               r.status,
                r.is_favorite, 
                r.replaced_by_id, 
                r.created_at,
@@ -85,6 +92,8 @@ export async function listUserRubrics(
       highQualityThreshold: row.high_score_threshold,
       lowQualityThreshold: row.low_score_threshold,
       publicationDate: row.publication_date,
+      deprecationDate: row.deprecation_date,
+      status: row.status,
       isFavorite: row.is_favorite,
       replacedByID: row.replaced_by_id,
       createdAt: row.created_at,

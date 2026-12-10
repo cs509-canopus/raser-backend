@@ -12,7 +12,6 @@ const resultParams: Partial<APIGatewayProxyResult> = {
 export const handler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
-  
   // Extract path params
   const pathParams = event.pathParameters || {};
 

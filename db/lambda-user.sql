@@ -15,7 +15,7 @@ GRANT USAGE ON SCHEMA public TO raser_lambda;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO raser_lambda;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO raser_lambda;
 
--- Tables raser_admin creates later (e.g. re-running schema.sql) get the same grants
+-- Tables raser_admin creates later (e.g. running a db/schema/ or db/transactions/ file) get the same grants
 ALTER DEFAULT PRIVILEGES FOR ROLE raser_admin IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raser_lambda;
 ALTER DEFAULT PRIVILEGES FOR ROLE raser_admin IN SCHEMA public

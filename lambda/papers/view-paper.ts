@@ -3,11 +3,7 @@ import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { query as realQuery } from "../db";
 import { getUserID } from "../auth";
 import { getPaperViewInfo } from "./shared/papers-repo";
-import {
-  errorResult,
-  type CoreResult,
-  type QueryFn,
-} from "./shared/types";
+import { errorResult, type CoreResult, type QueryFn } from "./shared/types";
 import { buildResponse } from "../response-builder";
 
 export async function viewPaperCore(
@@ -38,10 +34,11 @@ export async function viewPaperCore(
         paperID: paperId,
         title: info.title,
         isClosed: info.isClosed,
+        isWithdrawn: info.isWithdrawn,
         authors: info.authors,
         publicationDate: info.publicationDate,
         paperUrl: info.paperUrl,
-        reviews: info.reviewIds,
+        reviews: info.reviews,
       },
     };
   } catch (err) {
