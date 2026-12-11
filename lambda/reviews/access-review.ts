@@ -2,6 +2,10 @@ import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { query } from "../db";
 import { buildResponse } from "../response-builder";
 import { validate } from "../validation";
+import {
+  GenerateReviewStringArgs,
+  generateReviewString,
+} from "./shared/generate-review-string";
 import * as z from "zod";
 
 const pathSchema = z.object({
@@ -105,6 +109,39 @@ interface ReviewAnswerSchema {
   reasoning: string | null;
 }
 
+interface GenerateReviewSchema {
+  paperTitle: string;
+  reviewerName?: string;
+  rubricTitle: string;
+  highQualityThreshold: number;
+  lowQualityThreshold: number;
+}
+
+interface GenerateReviewAnswersResult {
+  rubricSection: string;
+  rubricQuestion: string;
+  score: string;
+  reasoning: string;
+}
+
+type Section = {
+  title: string;
+  questions: {
+    question: string;
+    givenScore: number;
+    explanations: string;
+  }[];
+};
+
+/** Titles of the 5 rubric sections, in order (section 1 is index 0) */
+export const sectionTitles = [
+  "Introduction",
+  "Materials & Sourcing",
+  "Methodology & Reproducibility",
+  "Replication, Risk of Bias & Statistics",
+  "Reporting & Transparency",
+];
+
 export async function accessReview(
   args: AccessReviewArgs,
 ): Promise<
@@ -147,8 +184,62 @@ export async function accessReview(
 
     // check if completed  = true -> return string of rubric instead of answers[]
     if (reviewRow.completed == true) {
-      // TODO: call function to turn rubric into a string
-      const reviewString = "";
+      // get review string args - this part doesnt include sections
+      const generatedReviewStringArgs = await query<GenerateReviewSchema>(
+        `SELECT
+            papers.title,
+            reviews.reviewer_name,
+            rubrics.title,
+            rubrics.high_score_threshold,
+            rubrics.low_score_threshold
+        FROM reviews
+        JOIN papers ON reviews.paper_id = papers.id
+        JOIN rubrics ON reviews.rubric_id = rubrics.id
+        WHERE reviews.id = $1
+          AND papers.id = $2
+            AND rubrics.id = $3`,
+        [reviewRow.id, reviewRow.paper_id, reviewRow.rubric_id],
+      );
+      // get review string section args
+      // get questions
+      // questions: { question: string; givenScore: number; explanation: string; }[];
+      const questionsArgs = await query<GenerateReviewAnswersResult>(
+        `SELECT
+            rubric_questions.section,
+            rubric_questions.question,
+            rubric_answers.score,
+            rubric_answers.reasoning
+         FROM rubric_questions
+         JOIN rubric_answers ON rubric_answers.rubric_question_rubric_id = rubric_questions.rubric_id
+         WHERE rubric_questions.rubric_id = $1::uuid
+         ORDER BY rubric_question_section ASC, rubric_question_index ASC`,
+        [reviewRow.rubric_id],
+      );
+
+      const sections: Section[] = sectionTitles.map((title) => ({
+        title,
+        questions: [],
+      }));
+      for (const row of questionsArgs.rows) {
+        sections[Number(row.rubricSection) - 1].questions.push({
+          question: row.rubricQuestion,
+          givenScore: Number(row.score),
+          explanations: row.reasoning,
+        });
+      }
+
+      const generatedReviewString = generatedReviewStringArgs.rows[0];
+      const generatedStringArgs: GenerateReviewStringArgs = {
+        paperName: generatedReviewString.paperTitle,
+        reviewerName: generatedReviewString.reviewerName,
+        rubricTitle: generatedReviewString.rubricTitle,
+        highQualityThreshold: generatedReviewString.highQualityThreshold,
+        lowQualityThreshold: generatedReviewString.lowQualityThreshold,
+        sections: sections,
+      };
+
+      const reviewString = generateReviewString(generatedStringArgs);
+
       return {
         statusCode: 200,
         reviewID: reviewRow.id,
