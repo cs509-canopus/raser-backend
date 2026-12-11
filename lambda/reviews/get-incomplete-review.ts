@@ -1,7 +1,4 @@
-import type {
-  APIGatewayProxyEvent,
-  APIGatewayProxyResult,
-} from "aws-lambda";
+import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { query } from "../db";
 import { getUserID } from "../auth";
 import { buildResponse } from "../response-builder";
@@ -17,8 +14,10 @@ export const handler = async (
 ): Promise<APIGatewayProxyResult> => {
   const pathParams = event.pathParameters ?? {};
 
-  const { result: validatedPath, errors: pathErrors } =
-    validate(pathSchema, pathParams);
+  const { result: validatedPath, errors: pathErrors } = validate(
+    pathSchema,
+    pathParams,
+  );
 
   if (pathErrors) {
     return buildResponse(400, {
@@ -106,9 +105,7 @@ interface AnswerRow {
   reasoning: string | null;
 }
 
-function parseScoreExplanations(
-  value: string | null,
-): string[] {
+function parseScoreExplanations(value: string | null): string[] {
   if (!value) return [];
 
   try {
@@ -117,18 +114,14 @@ function parseScoreExplanations(
     if (Array.isArray(parsed)) {
       return parsed.map(String);
     }
-  } catch {
-
-  }
+  } catch {}  // eslint-disable-line
 
   return value.split("\n").filter(Boolean);
 }
 
 export async function getIncompleteReview(
   args: GetIncompleteReviewArgs,
-): Promise<
-  GetIncompleteReviewResult | GetIncompleteReviewError
-> {
+): Promise<GetIncompleteReviewResult | GetIncompleteReviewError> {
   try {
     // Retrieve the review and verify journal ownership.
     const reviewResult = await query<ReviewRow>(
@@ -211,19 +204,14 @@ export async function getIncompleteReview(
           section: row.section,
           index: row.index,
           question: row.question,
-          scoreExplanations: parseScoreExplanations(
-            row.score_explanations,
-          ),
+          scoreExplanations: parseScoreExplanations(row.score_explanations),
         })),
       },
 
       answers: answersResult.rows.map((answer) => ({
         questionSection: answer.rubric_question_section,
         questionIndex: answer.rubric_question_index,
-        score:
-          answer.score !== null
-            ? Number(answer.score)
-            : null,
+        score: answer.score !== null ? Number(answer.score) : null,
         reasoning: answer.reasoning,
       })),
 

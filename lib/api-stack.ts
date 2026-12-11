@@ -578,7 +578,13 @@ export class ApiStack extends cdk.Stack {
     // GET /reviews/{reviewID}
     const readIncompleteReviewFunction = this.createLambda({
       id: "ReadIncompleteReview",
-      entry: path.join(__dirname, "..", "lambda", "reviews", "get-incomplete-review.ts"),
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "reviews",
+        "get-incomplete-review.ts",
+      ),
       dbAccess: true,
     });
 
@@ -629,13 +635,7 @@ export class ApiStack extends cdk.Stack {
     // PATCH /reviews/{reviewID}
     const saveReviewFunction = this.createLambda({
       id: "SaveReview",
-      entry: path.join(
-        __dirname,
-        "..",
-        "lambda",
-        "reviews",
-        "save-review.ts",
-      ),
+      entry: path.join(__dirname, "..", "lambda", "reviews", "save-review.ts"),
       dbAccess: true,
     });
 
@@ -644,7 +644,7 @@ export class ApiStack extends cdk.Stack {
       new apigateway.LambdaIntegration(saveReviewFunction),
       { authorizationType: apigateway.AuthorizationType.NONE },
     );
-    
+
     // POST /reviews/{reviewID}/access
     const accessReviewFunction = this.createLambda({
       id: "AccessReview",

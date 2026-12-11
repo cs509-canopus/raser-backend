@@ -1,7 +1,4 @@
-import type {
-  APIGatewayProxyEvent,
-  APIGatewayProxyResult,
-} from "aws-lambda";
+import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 
 import { query } from "../db";
 import { buildResponse } from "../response-builder";
@@ -20,16 +17,16 @@ const bodySchema = z.object({
       questionIndex: z.number().int().nonnegative(),
       score: z.number().int().min(1).max(5).nullable(),
       reasoning: z.string().nullable(),
-    })
+    }),
   ),
 });
 
 export const handler = async (
-  event: APIGatewayProxyEvent
+  event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   const { result: path, errors: pathErrors } = validate(
     pathSchema,
-    event.pathParameters ?? {}
+    event.pathParameters ?? {},
   );
 
   let bodyArgs;
@@ -42,10 +39,7 @@ export const handler = async (
     });
   }
 
-  const { result: body, errors: bodyErrors } = validate(
-    bodySchema,
-    bodyArgs
-  );
+  const { result: body, errors: bodyErrors } = validate(bodySchema, bodyArgs);
 
   if (pathErrors || bodyErrors) {
     return buildResponse(400, {
@@ -77,9 +71,7 @@ interface SaveReviewAnswersArgs {
   }[];
 }
 
-export async function saveReviewAnswers(
-  args: SaveReviewAnswersArgs
-) {
+export async function saveReviewAnswers(args: SaveReviewAnswersArgs) {
   try {
     const reviewResult = await query<{
       id: string;
@@ -90,7 +82,7 @@ export async function saveReviewAnswers(
        FROM reviews
        WHERE id = $1::uuid
          AND pin = $2`,
-      [args.reviewID, args.pin]
+      [args.reviewID, args.pin],
     );
 
     if (reviewResult.rowCount === 0) {
@@ -149,7 +141,7 @@ export async function saveReviewAnswers(
           args.reviewID,
           answer.score,
           answer.reasoning,
-        ]
+        ],
       );
 
       if (result.rowCount === 0) {
