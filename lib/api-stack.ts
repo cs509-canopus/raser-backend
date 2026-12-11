@@ -459,6 +459,27 @@ export class ApiStack extends cdk.Stack {
       new apigateway.LambdaIntegration(deprecateRubricFunction),
     );
 
+    const publishRubricFunction = this.createLambda({
+      id: "PublishRubric",
+      entry: path.join(
+        __dirname,
+        "..",
+        "lambda",
+        "rubrics",
+        "publish-rubric.ts",
+      ),
+      dbAccess: true,
+    });
+
+    // POST /rubrics/{rubricID}/publish
+    const rubricsRubricIDPublish =
+      rubricsRubricIDResource.addResource("publish");
+
+    rubricsRubricIDPublish.addMethod(
+      "POST",
+      new apigateway.LambdaIntegration(publishRubricFunction),
+    );
+
     const duplicateRubricFunction = this.createLambda({
       id: "DuplicateRubric",
       entry: path.join(
