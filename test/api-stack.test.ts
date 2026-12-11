@@ -52,7 +52,8 @@ test("every endpoint except /echo and review-related endpoints requires a logged
       props.HttpMethod === "OPTIONS" ||
       logicalID.includes("echo") ||
       logicalID.includes("reviewIDcomplete") ||
-      logicalID.includes("reviewIDaccess")
+      logicalID.includes("reviewIDaccess") ||
+      logicalID.includes("reviewIDPATCH")
     ) {
       expect(props.AuthorizationType).toBe("NONE");
       continue;
