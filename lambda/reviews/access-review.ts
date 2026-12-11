@@ -70,10 +70,21 @@ export interface AccessReviewResult {
   rubricID: string;
   paperID: string;
   pin: string;
+  completed: false;
   answers: {
     score: number | null;
     reasoning: string | null;
   }[];
+}
+
+export interface AccessReviewResultCompleted {
+  statusCode: number;
+  reviewID: string;
+  rubricID: string;
+  paperID: string;
+  pin: string;
+  completed: true;
+  reviewString: string;
 }
 
 export interface AccessReviewError {
@@ -86,6 +97,7 @@ interface ReviewSchema {
   rubric_id: string;
   paper_id: string;
   pin: string;
+  completed: boolean;
 }
 
 interface ReviewAnswerSchema {
@@ -95,7 +107,9 @@ interface ReviewAnswerSchema {
 
 export async function accessReview(
   args: AccessReviewArgs,
-): Promise<AccessReviewResult | AccessReviewError> {
+): Promise<
+  AccessReviewResult | AccessReviewResultCompleted | AccessReviewError
+> {
   try {
     // check if review exists
     const reviewResult = await query<ReviewSchema>(
@@ -103,7 +117,8 @@ export async function accessReview(
         reviews.id,
         reviews.rubric_id,
         reviews.paper_id,
-        reviews.pin
+        reviews.pin,
+        reviews.completed,
       FROM reviews
       WHERE reviews.id = $1`,
       [args.reviewID],
@@ -128,7 +143,24 @@ export async function accessReview(
       };
     }
     // pins match -> create response
-    // get answers' scores and reasonings
+    const reviewRow = reviewResult.rows[0];
+
+    // check if completed  = true -> return string of rubric instead of answers[]
+    if (reviewRow.completed == true) {
+      // TODO: call function to turn rubric into a string
+      const reviewString = "";
+      return {
+        statusCode: 200,
+        reviewID: reviewRow.id,
+        rubricID: reviewRow.rubric_id,
+        paperID: reviewRow.paper_id,
+        pin: reviewRow.pin,
+        completed: reviewRow.completed,
+        reviewString: reviewString,
+      };
+    }
+
+    // get answers' scores and reasoning
     const answersResults = await query<ReviewAnswerSchema>(
       `SELECT
         score,
@@ -138,13 +170,13 @@ export async function accessReview(
       [args.reviewID],
     );
 
-    const reviewRow = reviewResult.rows[0];
     return {
       statusCode: 200,
       reviewID: reviewRow.id,
       rubricID: reviewRow.rubric_id,
       paperID: reviewRow.paper_id,
       pin: reviewRow.pin,
+      completed: reviewRow.completed,
       answers: answersResults.rows.map((ans) => ({
         score: ans.score !== null ? Number(ans.score) : null,
         reasoning: ans.reasoning,
