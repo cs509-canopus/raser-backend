@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 
-import { query, withTransaction } from "../db";
+import { withTransaction } from "../db";
 import { buildResponse } from "../response-builder";
 import { validate } from "../validation";
 import * as z from "zod";
