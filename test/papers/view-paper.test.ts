@@ -5,7 +5,26 @@ const PAPER_ID = "22222222-2222-2222-2222-222222222222";
 const ISSUE_ID = "11111111-1111-1111-1111-111111111111";
 const JOURNAL_ID = "33333333-3333-3333-3333-333333333333";
 const USER_ID = "55555555-5555-5555-5555-555555555555";
-const REVIEW_IDS = ["44444444-4444-4444-4444-444444444444"];
+const REVIEW_ROWS = [
+  {
+    id: "44444444-4444-4444-4444-444444444444",
+    reviewer_name: "Grace Hopper",
+    rubric_id: "77777777-7777-7777-7777-777777777777",
+    rubric_title: "Standard Rubric",
+    deadline: "2026-06-01",
+    status: "not-started",
+  },
+];
+const REVIEWS = [
+  {
+    reviewID: "44444444-4444-4444-4444-444444444444",
+    reviewerName: "Grace Hopper",
+    rubricID: "77777777-7777-7777-7777-777777777777",
+    rubricTitle: "Standard Rubric",
+    deadline: "2026-06-01",
+    status: "not-started",
+  },
+];
 const PAPER_FIELDS = {
   title: "A Great Paper",
   authors: ["Ada Lovelace", "Alan Turing"],
@@ -25,7 +44,7 @@ function fakeQuery(opts: { found: boolean }): QueryFn {
       };
     }
     if (sql.includes("FROM reviews")) {
-      return { rows: REVIEW_IDS.map((id) => ({ id })) };
+      return { rows: REVIEW_ROWS };
     }
     throw new Error(`Unexpected query: ${sql}`);
   };
@@ -83,7 +102,7 @@ describe("viewPaperCore", () => {
       authors: PAPER_FIELDS.authors,
       publicationDate: PAPER_FIELDS.publication_date,
       paperUrl: PAPER_FIELDS.paper_url,
-      reviews: REVIEW_IDS,
+      reviews: REVIEWS,
     });
   });
 

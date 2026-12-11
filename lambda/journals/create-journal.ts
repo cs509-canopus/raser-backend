@@ -46,10 +46,10 @@ export const handler = async (
   }
 
   // Create the journal
-  let name = validatedBody.name;
-  let description = validatedBody.description;
-  let websiteUrl = validatedBody.websiteUrl;
-  let coverImageUrl = validatedBody.coverImageUrl;
+  const name = validatedBody.name;
+  const description = validatedBody.description;
+  const websiteUrl = validatedBody.websiteUrl;
+  const coverImageUrl = validatedBody.coverImageUrl;
   const result = await createJournal({
     ownerID: userID,
     name,

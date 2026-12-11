@@ -3,11 +3,7 @@ import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { query as realQuery } from "../db";
 import { getUserID } from "../auth";
 import { insertPaper, journalIdForIssue } from "./shared/papers-repo";
-import {
-  errorResult,
-  type CoreResult,
-  type QueryFn,
-} from "./shared/types";
+import { errorResult, type CoreResult, type QueryFn } from "./shared/types";
 import { parseJsonBody, validateAddPaperBody } from "./shared/validation";
 import { buildResponse } from "../response-builder";
 

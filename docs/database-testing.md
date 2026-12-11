@@ -135,7 +135,7 @@ npm run test -- -t "name of the test"
 **Summary**: The mock database testing is made possible using the 
 [Testcontainers](https://testcontainers.com/modules/postgresql/?language=nodejs)
 library (PostgreSQL module), which spawns a Docker container running an actual Postgres 
-server. On startup, a test database is created, and the schema and test data SQL files are
+server. On startup, a test database is created, and the schema (`db/schema/v2.sql`) and test data SQL files are
 executed. The database environment variables are overridden to point to this database
 instance, which causes all lambda function code to operate on it.
 

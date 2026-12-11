@@ -1,6 +1,4 @@
-import {
-  listUserRubrics,
-} from "../lambda/rubrics/get-rubric-by-designer";
+import { listUserRubrics } from "../lambda/rubrics/get-rubric-by-designer";
 import { query } from "../lambda/db";
 
 jest.mock("../lambda/db", () => ({
@@ -26,6 +24,8 @@ describe("getRubricByDesigner", () => {
     high_score_threshold: highQualityThreshold,
     low_score_threshold: lowQualityThreshold,
     publication_date: publicationDate,
+    deprecation_date: null,
+    status: "published",
     is_favorite: false,
     replaced_by_id: null,
     created_at: createdAt,
@@ -44,7 +44,7 @@ describe("getRubricByDesigner", () => {
 
     const result = await listUserRubrics({ userID });
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       {
         rubricID,
         designerID: userID,
@@ -52,6 +52,8 @@ describe("getRubricByDesigner", () => {
         highQualityThreshold: 70,
         lowQualityThreshold: 20,
         publicationDate,
+        deprecationDate: null,
+        status: "published",
         isFavorite: false,
         replacedByID: null,
         createdAt,

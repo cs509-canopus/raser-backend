@@ -1,7 +1,7 @@
 import { createJournal, handler } from "../lambda/journals/create-journal";
 import { query } from "../lambda/db";
 import { describeWithDatabase, IDS } from "./db/describe-with-database";
-import { buildEvent, NEW_USER_ID } from "./helpers/events";
+import { buildEvent, NEW_USER_ID, NON_UUID_USER_ID } from "./helpers/events";
 
 describeWithDatabase("createJournal", () => {
   it("inserts the journal with just name and returns it", async () => {
@@ -9,9 +9,9 @@ describeWithDatabase("createJournal", () => {
     if ("error" in result) throw new Error(result.error);
 
     // Make sure return object is correct
-    expect(result).toMatchObject({ 
+    expect(result).toMatchObject({
       ownerID: IDS.userf,
-      name: "test1", 
+      name: "test1",
       description: null,
       websiteUrl: null,
       coverImageUrl: null,
@@ -64,6 +64,23 @@ describeWithDatabase("createJournal", () => {
     );
     expect(result.statusCode).toBe(201);
     expect(JSON.parse(result.body).ownerID).toBe(IDS.editor2);
+  });
+
+  it("handler works for a user whose ID is not a UUID", async () => {
+    const result = await handler(
+      buildEvent({ userID: NON_UUID_USER_ID, body: { name: "test7" } }),
+    );
+    expect(result.statusCode).toBe(201);
+    expect(JSON.parse(result.body).ownerID).toBe(NON_UUID_USER_ID);
+
+    // Make sure the user is now a journal designer that owns the journal
+    const { rows } = await query(
+      `SELECT j.name FROM journals j
+       JOIN journal_designers jd ON jd.id = j.owner_id
+       WHERE j.owner_id = $1`,
+      [NON_UUID_USER_ID],
+    );
+    expect(rows).toEqual([{ name: "test7" }]);
   });
 
   it("handler returns 401 without a logged-in user", async () => {

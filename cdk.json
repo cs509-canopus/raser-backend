@@ -1,5 +1,5 @@
 {
-  "app": "npx tsc && npx tsx bin/raser-backend.ts",
+  "app": "npm run build && npx tsx bin/raser-backend.ts",
   "watch": {
     "include": ["**"],
     "exclude": [

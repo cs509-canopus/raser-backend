@@ -1,0 +1,9 @@
+{
+  "statusCode": 200,
+  "headers": {
+    "Access-Control-Allow-Origin": "*"
+  },
+  "multiValueHeaders": {},
+  "body": "{\"reviewID\":\"66666666-0000-4000-8000-000000000001\",\"rubricID\":\"55555555-0000-4000-8000-000000000001\",\"paperID\":\"44444444-0000-4000-8000-000000010101\",\"deadline\":\"2026-02-01T23:59:59.000Z\",\"createdAt\":\"2026-01-06T09:00:00.000Z\",\"answers\":[{\"questionSection\":1,\"questionIndex\":1,\"score\":5,\"reasoning\":\"All key prior studies on coffee embryogenesis are cited.\"},{\"questionSection\":1,\"questionIndex\":2,\"score\":4,\"reasoning\":\"Hypothesis is present but buried in the last paragraph.\"},{\"questionSection\":2,\"questionIndex\":1,\"score\":4,\"reasoning\":\"One growth regulator is missing a product number.\"},{\"questionSection\":2,\"questionIndex\":2,\"score\":3,\"reasoning\":\"Cultivar is named but the explant age is not given.\"},{\"questionSection\":3,\"questionIndex\":1,\"score\":5,\"reasoning\":\"Medium, photoperiod and temperature are fully specified.\"},{\"questionSection\":3,\"questionIndex\":2,\"score\":5,\"reasoning\":\"Protocol is detailed enough to repeat exactly.\"},{\"questionSection\":4,\"questionIndex\":1,\"score\":3,\"reasoning\":\"Only two biological replicates per treatment.\"},{\"questionSection\":4,\"questionIndex\":2,\"score\":4,\"reasoning\":\"ANOVA is appropriate; the post-hoc test is not named.\"},{\"questionSection\":5,\"questionIndex\":1,\"score\":4,\"reasoning\":\"Conclusions slightly overstate the yield improvement.\"},{\"questionSection\":5,\"questionIndex\":2,\"score\":5,\"reasoning\":\"Raw counts are provided as supplementary data.\"}],\"totalScore\":42,\"reviewerName\":\"Riley Reviewer\",\"reviewerEmail\":\"riley@example.com\"}",
+  "isBase64Encoded": false
+}

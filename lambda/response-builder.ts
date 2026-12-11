@@ -9,7 +9,7 @@ import type { APIGatewayProxyResult } from "aws-lambda";
  */
 export function buildResponse(
   statusCode: number,
-  body: Object,
+  body: object,
 ): APIGatewayProxyResult {
   return {
     statusCode,
