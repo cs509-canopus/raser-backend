@@ -118,10 +118,10 @@ interface GenerateReviewSchema {
 }
 
 interface GenerateReviewAnswersResult {
-  rubricSection: string;
-  rubricQuestion: string;
-  score: string;
-  reasoning: string;
+  rubricSection: number;
+  rubricQuestion: string | null;
+  score: string | null;
+  reasoning: string | null;
 }
 
 type Section = {
@@ -155,7 +155,7 @@ export async function accessReview(
         reviews.rubric_id,
         reviews.paper_id,
         reviews.pin,
-        reviews.completed,
+        reviews.completed
       FROM reviews
       WHERE reviews.id = $1`,
       [args.reviewID],
@@ -187,33 +187,33 @@ export async function accessReview(
       // get review string args - this part doesnt include sections
       const generatedReviewStringArgs = await query<GenerateReviewSchema>(
         `SELECT
-            papers.title,
-            reviews.reviewer_name,
-            rubrics.title,
-            rubrics.high_score_threshold,
-            rubrics.low_score_threshold
+            papers.title                 AS "paperTitle",
+            reviews.reviewer_name        AS "reviewerName",
+            rubrics.title                AS "rubricTitle",
+            rubrics.high_score_threshold AS "highQualityThreshold",
+            rubrics.low_score_threshold  AS "lowQualityThreshold"
         FROM reviews
         JOIN papers ON reviews.paper_id = papers.id
         JOIN rubrics ON reviews.rubric_id = rubrics.id
-        WHERE reviews.id = $1
-          AND papers.id = $2
-            AND rubrics.id = $3`,
-        [reviewRow.id, reviewRow.paper_id, reviewRow.rubric_id],
+        WHERE reviews.id = $1::uuid`,
+        [reviewRow.id],
       );
-      // get review string section args
-      // get questions
-      // questions: { question: string; givenScore: number; explanation: string; }[];
+      // get every question in the rubric along with this review's answer to it
       const questionsArgs = await query<GenerateReviewAnswersResult>(
         `SELECT
-            rubric_questions.section,
-            rubric_questions.question,
-            rubric_answers.score,
-            rubric_answers.reasoning
-         FROM rubric_questions
-         JOIN rubric_answers ON rubric_answers.rubric_question_rubric_id = rubric_questions.rubric_id
-         WHERE rubric_questions.rubric_id = $1::uuid
-         ORDER BY rubric_question_section ASC, rubric_question_index ASC`,
-        [reviewRow.rubric_id],
+            rq.section     AS "rubricSection",
+            rq.question    AS "rubricQuestion",
+            ra.score       AS "score",
+            ra.reasoning   AS "reasoning"
+         FROM rubric_questions rq
+         LEFT JOIN rubric_answers ra
+           ON ra.rubric_question_rubric_id = rq.rubric_id
+          AND ra.rubric_question_section   = rq.section
+          AND ra.rubric_question_index     = rq.index
+          AND ra.review_id = $2::uuid
+         WHERE rq.rubric_id = $1::uuid
+         ORDER BY rq.section ASC, rq.index ASC`,
+        [reviewRow.rubric_id, reviewRow.id],
       );
 
       const sections: Section[] = sectionTitles.map((title) => ({
@@ -221,10 +221,16 @@ export async function accessReview(
         questions: [],
       }));
       for (const row of questionsArgs.rows) {
-        sections[Number(row.rubricSection) - 1].questions.push({
-          question: row.rubricQuestion,
-          givenScore: Number(row.score),
-          explanations: row.reasoning,
+        const section = sections[Number(row.rubricSection) - 1];
+        if (!section) {
+          throw new Error(
+            `Rubric ${reviewRow.rubric_id} has unexpected section ${row.rubricSection}`,
+          );
+        }
+        section.questions.push({
+          question: row.rubricQuestion ?? "",
+          givenScore: Number(row.score ?? 0),
+          explanations: row.reasoning ?? "",
         });
       }
 
