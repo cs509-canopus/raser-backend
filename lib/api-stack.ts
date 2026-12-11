@@ -575,6 +575,19 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
+    // DEPRECATED
+    // const readIncompleteReviewFunction = this.createLambda({
+    //   id: "ReadIncompleteReview",
+    //   entry: path.join(
+    //     __dirname,
+    //     "..",
+    //     "lambda",
+    //     "reviews",
+    //     "get-incomplete-review.ts",
+    //   ),
+    //   dbAccess: true,
+    // });
+
     reviewsReviewIDResource.addMethod(
       "GET",
       new apigateway.LambdaIntegration(readReviewFunction),
@@ -617,6 +630,19 @@ export class ApiStack extends cdk.Stack {
       "POST",
       new apigateway.LambdaIntegration(completeReviewFunction),
       { authorizationType: apigateway.AuthorizationType.NONE }, // public, uses the review's pin instead
+    );
+
+    // PATCH /reviews/{reviewID}
+    const saveReviewFunction = this.createLambda({
+      id: "SaveReview",
+      entry: path.join(__dirname, "..", "lambda", "reviews", "save-review.ts"),
+      dbAccess: true,
+    });
+
+    reviewsReviewIDResource.addMethod(
+      "PATCH",
+      new apigateway.LambdaIntegration(saveReviewFunction),
+      { authorizationType: apigateway.AuthorizationType.NONE },
     );
 
     // POST /reviews/{reviewID}/access
