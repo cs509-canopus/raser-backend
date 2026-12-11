@@ -3,6 +3,7 @@ import { query } from "../db";
 import { getUserID } from "../auth";
 import { buildResponse } from "../response-builder";
 import { validate } from "../validation";
+import { parseScoreExplanations } from "./shared/parse-score-explanations";
 import * as z from "zod";
 
 const pathSchema = z.object({
@@ -103,20 +104,6 @@ interface AnswerRow {
   rubric_question_index: number;
   score: string | null;
   reasoning: string | null;
-}
-
-function parseScoreExplanations(value: string | null): string[] {
-  if (!value) return [];
-
-  try {
-    const parsed: unknown = JSON.parse(value);
-
-    if (Array.isArray(parsed)) {
-      return parsed.map(String);
-    }
-  } catch {} // eslint-disable-line
-
-  return value.split("\n").filter(Boolean);
 }
 
 export async function getIncompleteReview(

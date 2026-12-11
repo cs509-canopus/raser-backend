@@ -26,18 +26,48 @@ const mockReview = {
   rubric_id: "a1b2c3d4-e5f6-4789-a123-456789abcdef",
   paper_id: "b2c3d4e5-f6a7-4890-b123-56789abcdef0",
   pin: "123456",
+  completed: false,
+  rubric_title: "Test Rubric",
+  paper_title: "Test Paper",
 };
+
+const mockQuestions = [
+  {
+    section: 1,
+    index: 0,
+    question: "Is the introduction clear?",
+    score_explanations: JSON.stringify(["Unclear", "Somewhat clear", "Clear"]),
+  },
+  {
+    section: 1,
+    index: 1,
+    question: "Is the motivation stated?",
+    score_explanations: "Not stated\nStated",
+  },
+  {
+    section: 2,
+    index: 0,
+    question: null,
+    score_explanations: null,
+  },
+];
 
 const mockAnswers = [
   {
+    rubric_question_section: 1,
+    rubric_question_index: 0,
     score: "5",
     reasoning: "Excellent response",
   },
   {
+    rubric_question_section: 1,
+    rubric_question_index: 1,
     score: "3",
     reasoning: "Needs improvement",
   },
   {
+    rubric_question_section: 2,
+    rubric_question_index: 0,
     score: null,
     reasoning: null,
   },
@@ -106,6 +136,10 @@ describe("accessReview", () => {
       } as never)
       .mockResolvedValueOnce({
         rowCount: 3,
+        rows: mockQuestions,
+      } as never)
+      .mockResolvedValueOnce({
+        rowCount: 3,
         rows: mockAnswers,
       } as never);
 
@@ -120,23 +154,54 @@ describe("accessReview", () => {
       rubricID: "a1b2c3d4-e5f6-4789-a123-456789abcdef",
       paperID: "b2c3d4e5-f6a7-4890-b123-56789abcdef0",
       pin: "123456",
+      completed: false,
+      paperTitle: "Test Paper",
+      rubric: {
+        title: "Test Rubric",
+        questions: [
+          {
+            section: 1,
+            index: 0,
+            question: "Is the introduction clear?",
+            scoreExplanations: ["Unclear", "Somewhat clear", "Clear"],
+          },
+          {
+            section: 1,
+            index: 1,
+            question: "Is the motivation stated?",
+            scoreExplanations: ["Not stated", "Stated"],
+          },
+          {
+            section: 2,
+            index: 0,
+            question: null,
+            scoreExplanations: [],
+          },
+        ],
+      },
       answers: [
         {
+          questionSection: 1,
+          questionIndex: 0,
           score: 5,
           reasoning: "Excellent response",
         },
         {
+          questionSection: 1,
+          questionIndex: 1,
           score: 3,
           reasoning: "Needs improvement",
         },
         {
+          questionSection: 2,
+          questionIndex: 0,
           score: null,
           reasoning: null,
         },
       ],
     });
 
-    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery).toHaveBeenCalledTimes(3);
   });
 
   test("returns 500 when the database query fails", async () => {
@@ -200,6 +265,10 @@ describe("handler", () => {
       } as never)
       .mockResolvedValueOnce({
         rowCount: 3,
+        rows: mockQuestions,
+      } as never)
+      .mockResolvedValueOnce({
+        rowCount: 3,
         rows: mockAnswers,
       } as never);
 
@@ -209,7 +278,7 @@ describe("handler", () => {
 
     expect(result.statusCode).toBe(200);
 
-    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery).toHaveBeenCalledTimes(3);
 
     expect(mockBuildResponse).toHaveBeenCalledWith(
       200,
@@ -217,6 +286,8 @@ describe("handler", () => {
         reviewID: validReviewID,
         rubricID: "a1b2c3d4-e5f6-4789-a123-456789abcdef",
         paperID: "b2c3d4e5-f6a7-4890-b123-56789abcdef0",
+        paperTitle: "Test Paper",
+        rubric: expect.objectContaining({ title: "Test Rubric" }),
       }),
     );
   });

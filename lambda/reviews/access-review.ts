@@ -6,6 +6,7 @@ import {
   GenerateReviewStringArgs,
   generateReviewString,
 } from "./shared/generate-review-string";
+import { parseScoreExplanations } from "./shared/parse-score-explanations";
 import * as z from "zod";
 
 const pathSchema = z.object({
@@ -75,7 +76,19 @@ export interface AccessReviewResult {
   paperID: string;
   pin: string;
   completed: false;
+  paperTitle: string;
+  rubric: {
+    questions: {
+      section: number;
+      index: number;
+      question: string | null;
+      scoreExplanations: string[];
+    }[];
+    title: string;
+  };
   answers: {
+    questionSection: number;
+    questionIndex: number;
     score: number | null;
     reasoning: string | null;
   }[];
@@ -102,9 +115,20 @@ interface ReviewSchema {
   paper_id: string;
   pin: string;
   completed: boolean;
+  rubric_title: string;
+  paper_title: string;
+}
+
+interface RubricQuestionSchema {
+  section: number;
+  index: number;
+  question: string | null;
+  score_explanations: string | null;
 }
 
 interface ReviewAnswerSchema {
+  rubric_question_section: number;
+  rubric_question_index: number;
   score: string | null;
   reasoning: string | null;
 }
@@ -155,8 +179,12 @@ export async function accessReview(
         reviews.rubric_id,
         reviews.paper_id,
         reviews.pin,
-        reviews.completed
+        reviews.completed,
+        rubrics.title AS rubric_title,
+        papers.title AS paper_title
       FROM reviews
+      JOIN rubrics ON reviews.rubric_id = rubrics.id
+      JOIN papers ON reviews.paper_id = papers.id
       WHERE reviews.id = $1`,
       [args.reviewID],
     );
@@ -257,13 +285,29 @@ export async function accessReview(
       };
     }
 
-    // get answers' scores and reasoning
+    // get every question in the rubric
+    const questionsResults = await query<RubricQuestionSchema>(
+      `SELECT
+        section,
+        index,
+        question,
+        score_explanations
+       FROM rubric_questions
+       WHERE rubric_id = $1::uuid
+       ORDER BY section ASC, index ASC`,
+      [reviewRow.rubric_id],
+    );
+
+    // get answers saved so far, keyed to their question
     const answersResults = await query<ReviewAnswerSchema>(
       `SELECT
+        rubric_question_section,
+        rubric_question_index,
         score,
         reasoning
        FROM rubric_answers
-       WHERE review_id = $1::uuid`,
+       WHERE review_id = $1::uuid
+       ORDER BY rubric_question_section ASC, rubric_question_index ASC`,
       [args.reviewID],
     );
 
@@ -274,7 +318,19 @@ export async function accessReview(
       paperID: reviewRow.paper_id,
       pin: reviewRow.pin,
       completed: reviewRow.completed,
+      paperTitle: reviewRow.paper_title,
+      rubric: {
+        title: reviewRow.rubric_title,
+        questions: questionsResults.rows.map((row) => ({
+          section: row.section,
+          index: row.index,
+          question: row.question,
+          scoreExplanations: parseScoreExplanations(row.score_explanations),
+        })),
+      },
       answers: answersResults.rows.map((ans) => ({
+        questionSection: ans.rubric_question_section,
+        questionIndex: ans.rubric_question_index,
         score: ans.score !== null ? Number(ans.score) : null,
         reasoning: ans.reasoning,
       })),
