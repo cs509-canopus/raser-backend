@@ -1,7 +1,4 @@
-import type {
-  APIGatewayProxyEvent,
-  APIGatewayProxyResult,
-} from "aws-lambda";
+import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { pool } from "../db";
 
 const resultParams: Partial<APIGatewayProxyResult> = {
@@ -31,11 +28,10 @@ export const handler = async (
     error = "Invalid JSON body";
   }
 
-  if (error === "" && (
-    !bodyArgs ||
-    typeof bodyArgs !== "object" ||
-    Array.isArray(bodyArgs)
-  )) {
+  if (
+    error === "" &&
+    (!bodyArgs || typeof bodyArgs !== "object" || Array.isArray(bodyArgs))
+  ) {
     error = "Invalid request body";
   }
 
@@ -51,16 +47,14 @@ export const handler = async (
 
   if (
     error === "" &&
-    (!Number.isInteger(bodyArgs.section) ||
-      bodyArgs.section < 0)
+    (!Number.isInteger(bodyArgs.section) || bodyArgs.section < 0)
   ) {
     error = "section must be a non-negative integer";
   }
 
   if (
     error === "" &&
-    (typeof bodyArgs.question !== "string" ||
-      bodyArgs.question.trim() === "")
+    (typeof bodyArgs.question !== "string" || bodyArgs.question.trim() === "")
   ) {
     error = "question must be a non-empty string";
   }
@@ -69,7 +63,7 @@ export const handler = async (
     error === "" &&
     (!Array.isArray(bodyArgs.scoreExplanations) ||
       !bodyArgs.scoreExplanations.every(
-        (item: unknown) => typeof item === "string"
+        (item: unknown) => typeof item === "string",
       ))
   ) {
     error = "scoreExplanations must be an array of strings";
@@ -167,9 +161,8 @@ export async function createRubricQuestion(
     const nextIndex = indexResult.rows[0].next_index;
 
     // Insert question using backend-assigned index.
-    const createQuestionResult =
-      await client.query<RubricQuestionsSchema>(
-        `INSERT INTO rubric_questions (
+    const createQuestionResult = await client.query<RubricQuestionsSchema>(
+      `INSERT INTO rubric_questions (
            rubric_id,
            section,
            index,
@@ -178,14 +171,14 @@ export async function createRubricQuestion(
          )
          VALUES ($1::uuid, $2, $3, $4, $5)
          RETURNING *`,
-        [
-          args.rubricID,
-          args.section,
-          nextIndex,
-          args.question,
-          JSON.stringify(args.scoreExplanations),
-        ],
-      );
+      [
+        args.rubricID,
+        args.section,
+        nextIndex,
+        args.question,
+        JSON.stringify(args.scoreExplanations),
+      ],
+    );
 
     if (createQuestionResult.rowCount === 0) {
       throw new Error("Could not create rubric question");
@@ -200,11 +193,8 @@ export async function createRubricQuestion(
       section: questionRow.section,
       index: questionRow.index,
       question: questionRow.question ?? "",
-      scoreExplanations: JSON.parse(
-        questionRow.score_explanations ?? "[]"
-      ),
+      scoreExplanations: JSON.parse(questionRow.score_explanations ?? "[]"),
     };
-
   } catch (err) {
     await client.query("ROLLBACK");
 
@@ -225,9 +215,7 @@ export async function createRubricQuestion(
         err instanceof Error ? err.message : String(err)
       }`,
     };
-
   } finally {
     client.release();
   }
 }
-
