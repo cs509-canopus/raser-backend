@@ -575,9 +575,16 @@ export class ApiStack extends cdk.Stack {
       dbAccess: true,
     });
 
+    // GET /reviews/{reviewID}
+    const readIncompleteReviewFunction = this.createLambda({
+      id: "ReadIncompleteReview",
+      entry: path.join(__dirname, "..", "lambda", "reviews", "get-incomplete-review.ts"),
+      dbAccess: true,
+    });
+
     reviewsReviewIDResource.addMethod(
       "GET",
-      new apigateway.LambdaIntegration(readReviewFunction),
+      new apigateway.LambdaIntegration(readIncompleteReviewFunction),
     );
 
     // DELETE /reviews/{reviewID}
