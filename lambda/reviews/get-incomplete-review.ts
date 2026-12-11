@@ -114,7 +114,7 @@ function parseScoreExplanations(value: string | null): string[] {
     if (Array.isArray(parsed)) {
       return parsed.map(String);
     }
-  } catch {}  // eslint-disable-line
+  } catch {} // eslint-disable-line
 
   return value.split("\n").filter(Boolean);
 }
